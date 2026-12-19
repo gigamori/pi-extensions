@@ -1,0 +1,20 @@
+{
+  "name": "@gigamori/pi-system-prompt-editor",
+  "version": "0.1.0",
+  "license": "MIT",
+  "publishConfig": { "access": "public" },
+  "type": "module",
+  "description": "pi extension that lets users edit and override the system prompt via /systemprompt command",
+  "pi": {
+    "extensions": ["./index.ts"]
+  },
+  "scripts": {
+    "test": "vitest --run"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.0"
+  }
+}

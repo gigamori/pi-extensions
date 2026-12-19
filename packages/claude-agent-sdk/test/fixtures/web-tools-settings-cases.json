@@ -1,0 +1,17 @@
+{
+  "comment": "Shared webTools reader contract (design agent-sdk-web-v1 §5.1, DR3, INV7). Each case writes `global` to <agentDir>/extensions/claude-agent-sdk/config.json and `project` to <cwd>/.pi/extensions/claude-agent-sdk/config.json (null = no file; a string starting with __raw__: is written verbatim). The child-session-core reader must give the same `expected` for every case.",
+  "cases": [
+    { "name": "no settings -> auto", "global": null, "project": null, "projectTrusted": true, "expected": "auto" },
+    { "name": "global confirm", "global": { "webTools": "confirm" }, "project": null, "projectTrusted": true, "expected": "confirm" },
+    { "name": "trusted project auto replaces global off", "global": { "webTools": "off" }, "project": { "webTools": "auto" }, "projectTrusted": true, "expected": "auto" },
+    { "name": "untrusted project auto does not replace global off", "global": { "webTools": "off" }, "project": { "webTools": "auto" }, "projectTrusted": false, "expected": "off" },
+    { "name": "untrusted project off has no effect", "global": { "webTools": "auto" }, "project": { "webTools": "off" }, "projectTrusted": false, "expected": "auto" },
+    { "name": "untrusted project confirm without global -> auto", "global": null, "project": { "webTools": "confirm" }, "projectTrusted": false, "expected": "auto" },
+    { "name": "invalid trusted project value keeps global off", "global": { "webTools": "off" }, "project": { "webTools": "bogus" }, "projectTrusted": true, "expected": "off" },
+    { "name": "trusted project block without webTools keeps global off", "global": { "webTools": "off" }, "project": { "residentSession": "on" }, "projectTrusted": true, "expected": "off" },
+    { "name": "unreadable trusted project JSON keeps global confirm", "global": { "webTools": "confirm" }, "project": "__raw__:{not json", "projectTrusted": true, "expected": "confirm" },
+    { "name": "invalid global value -> auto", "global": { "webTools": "OFF" }, "project": null, "projectTrusted": true, "expected": "auto" },
+    { "name": "non-string global value -> auto", "global": { "webTools": false }, "project": null, "projectTrusted": true, "expected": "auto" },
+    { "name": "value nested in a provider block is not read", "global": { "claudeAgentSdkProvider": { "webTools": "off" } }, "project": null, "projectTrusted": true, "expected": "auto" }
+  ]
+}

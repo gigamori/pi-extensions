@@ -1,0 +1,31 @@
+node_modules/
+dist/
+generated/
+*.vsix
+.env
+
+# Throwaway probe scripts
+/_probe_models.mjs
+
+# AI agent / IDE config (local only)
+.cursor*
+.roo*
+AGENTS.md
+CLAUDE.md
+.specstory/
+.claude/
+.vscode/
+_projects/
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Temp / scratch
+**/ignore*/**
+**/tmp/**
+**/.private/**

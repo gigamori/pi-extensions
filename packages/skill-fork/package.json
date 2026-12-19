@@ -1,0 +1,48 @@
+{
+	"name": "@gigamori/pi-skill-fork",
+	"version": "0.1.0",
+	"publishConfig": {
+		"access": "public"
+	},
+	"description": "Pi coding agent extension: context:fork skill support — runs skills in isolated subagent sessions",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist",
+		"README.md"
+	],
+	"scripts": {
+		"clean": "shx rm -rf dist",
+		"build": "tsc -p tsconfig.build.json",
+		"test": "vitest --run"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-coding-agent": "^1.5.0",
+		"@earendil-works/pi-ai": "^1.5.0"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-agent-core": "^1.10.0",
+		"@earendil-works/pi-coding-agent": "^1.10.0",
+		"@earendil-works/pi-ai": "^1.10.0",
+		"vitest": "^4.1.0"
+	},
+	"pi": {
+		"extensions": [
+			"dist/index.js"
+		]
+	},
+	"engines": {
+		"node": ">=20.6.0"
+	},
+	"license": "MIT",
+	"dependencies": {
+		"@gigamori/pi-child-session-core": "workspace:^"
+	}
+}

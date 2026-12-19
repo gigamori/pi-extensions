@@ -1,0 +1,95 @@
+# @gigamori/pi-decision-models
+
+Decision-model extension for [`@earendil-works/pi-coding-agent`](https://github.com/earendil-works/pi). It registers decision servers (llama.cpp servers that run a native decision model, answering at `/v1/systemone`) in pi's model registry as classifier providers, and binds each *use* of a decision model to one model. Extensions call the model bound to their use; codemode scripts look it up with the `decision_model` tool.
+
+## Install
+
+Load the built package root in the pi CLI:
+
+```sh
+pi -e /path/to/pi-extensions/packages/decision-models        # package root (has package.json)
+pi install /path/to/pi-extensions/packages/decision-models   # persist in settings.json packages
+```
+
+## Configuration
+
+The pi CLI reads two files of the same shape:
+
+| File | Read |
+| --- | --- |
+| `<agentDir>/extensions/decision-models/config.json` | always |
+| `<cwd>/.pi/extensions/decision-models/config.json` | only when the workspace is trusted |
+
+The workspace file is laid over the user file: a server replaces the server of the same `name`, and a use replaces the same use. No environment variable is read.
+
+```json
+{
+  "servers": [
+    { "name": "local-decider", "url": "http://127.0.0.1:8080", "models": ["pplx-decider-flash-v1.3"] }
+  ],
+  "roles": {
+    "shell-review": { "provider": "local-decider", "model": "pplx-decider-flash-v1.3" }
+  }
+}
+```
+
+- `servers`: each server becomes one provider whose id is `name`. `url` is the server's base URL, without `/v1`. `models` lists the model ids to register and is required: a server without it is not registered (a warning says so). The extension never asks the server for its models at startup; use "Check a decision server" in `/decision-models` to find the ids. A single-model llama.cpp server reports the `-m` path as its model id unless it is started with `--alias`.
+- `roles`: use id → `{ provider, model }`. Any classifier in the registry can be bound, not only these servers, unless the use restricts the API (see below).
+- Keys are not written to the configuration. A server that needs one keeps it in pi's credential store: `/login <name>` in the pi CLI. Without a stored key the request carries `Authorization: Bearer local`, as pi's built-in llama.cpp provider does.
+
+`servers` is read at `session_start`: change it, then `/reload`. `roles` is read by the caller at each call.
+
+## What gets registered
+
+For each server, a native provider (as pi's built-in llama.cpp provider) whose models are classifiers of the `typesafe-system-one` API with base URL `<url>/v1`, so requests go to `<url>/v1/systemone`. The providers are registered at `session_start`, once project trust is decided, and removed at `session_shutdown`. If a provider with the same id already exists, a warning asks you to rename the server.
+
+## Using a decision model from an extension
+
+```ts
+import { answerDecisionRoles, classifyWithRole, defineDecisionRole } from "@gigamori/pi-decision-models";
+
+const MY_USE = defineDecisionRole({
+  id: "my-use",
+  label: "My use",
+  description: "What the model decides",
+  measured: { model: "pplx-decider-flash-v1.3" }, // what the thresholds were measured with
+  apis: ["typesafe-system-one"],                   // optional: the APIs the request fits
+});
+
+export default function (pi) {
+  answerDecisionRoles(pi, [MY_USE]); // lets /decision-models and the tool see the use
+  pi.on("tool_call", async (event, ctx) => {
+    const outcome = await classifyWithRole(ctx, MY_USE, { state, questions }, { config, timeoutMs: 30_000, signal });
+    if (outcome.kind === "failed") { /* outcome.cause, outcome.detail */ }
+  });
+}
+```
+
+- `config` is the configuration the caller read: `readDecisionModelsConfig({ agentDir, cwd: ctx.cwd, trusted: ctx.isProjectTrusted(), configDirName, warn })` in the pi CLI, or the host's own value. Nothing is kept in module state.
+- `classifyWithRole` never rejects. It returns `{ kind: "answered", result, model, measuredMatch }` or `{ kind: "failed", cause, detail }` with `cause` one of `unbound` (no model bound), `not_found` (the registry does not list it), `unsupported_api` (the model's API is not in the use's `apis`), `no_credentials`, `timeout`, `aborted` (the caller's signal) and `error` (the classifier's error message, which carries the HTTP status if any). Once the timeout or the signal fires it returns without waiting for the request.
+- `measuredMatch` is false when the bound model is not `measured.model`. The extension decides what to do with it.
+- `checkDecisionServer(url)` checks `GET /health` and the model list for models whose `architecture.output_modalities` includes `decisions`. Use it to explain an `error`, not on every request.
+
+## Codemode tool
+
+`decision_model({ role })` (codemode only) returns `{ kind: "bound", provider, id, measuredMatch }` or `{ kind: "unavailable", cause, detail }`:
+
+```js
+const m = await tools.decision_model({ role: "my-use" });
+if (m.kind !== "bound") return m.detail;
+const r = await models.classify({ provider: m.provider, id: m.id }, { state, questions });
+```
+
+## `/decision-models` (pi CLI)
+
+Lists the uses (defined by loaded extensions, or only bound in the configuration), the bound model, and a note when it is not the measured model. Select a use to bind it to an available classifier (filtered by the use's `apis`) or clear it; select "Check a decision server" to see a server's decision models and write them to its `models`. Writes go to the user file; pass `--workspace` to write the workspace file (trusted workspaces only).
+
+## Hosts
+
+A host with its own settings store passes them instead of the files:
+
+```ts
+createDecisionModelsExtension({ config: () => myConfig, command: false })(pi);
+```
+
+`parseDecisionModelsConfig(value, where, warn)` checks a settings value with the same rules as the files.

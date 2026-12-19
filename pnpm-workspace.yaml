@@ -1,0 +1,13 @@
+packages:
+  - packages/*
+
+# build-order.mjs stopped on a cycle; pnpm only warns unless this is set
+disallowWorkspaceCycles: true
+
+# install scripts pnpm 10 skips by default; build/test/check pass without them (spike 2026-12-19)
+ignoredBuiltDependencies:
+  - protobufjs
+  - tree-sitter-bash
+
+overrides:
+  "@sinclair/typebox": 0.34.49

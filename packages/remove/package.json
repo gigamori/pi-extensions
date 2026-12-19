@@ -1,0 +1,35 @@
+{
+  "name": "@gigamori/pi-remove",
+  "version": "0.1.0",
+  "publishConfig": { "access": "public" },
+  "description": "Pi coding agent extension: /remove permanently deletes the current session together with the subagent / skill-fork child and grandchild sessions found through their lineage",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md", "README_ja.md"],
+  "scripts": {
+    "clean": "shx rm -rf dist",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest --run"
+  },
+  "dependencies": {
+    "@gigamori/pi-child-session-core": "workspace:^"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "^1.5.0"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.0"
+  },
+  "pi": {
+    "extensions": ["dist/index.js"]
+  },
+  "engines": { "node": ">=20.6.0" },
+  "license": "MIT"
+}

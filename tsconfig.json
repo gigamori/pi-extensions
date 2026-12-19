@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["packages/*/src/**/*.ts", "packages/*/index.ts"],
+  "exclude": [
+    "**/node_modules",
+    "**/dist",
+    "**/*.d.ts",
+    "**/*.test.ts",
+    "packages/system-prompt-editor",
+    "packages/tools-yaml-dispatcher"
+  ]
+}

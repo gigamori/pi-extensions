@@ -1,0 +1,5859 @@
+{
+ "provenance": {
+  "source": "buildPromptBlocks before the assistant+toolResult run merge",
+  "equivalentTo": "commit 99cf8ca with PI_POC_CACHE_CONTROL unset",
+  "indexTsSha256": "02e5d906c5869a9556f90c1ac75c1025dcc56c8babddc87df048f691bdfc0a4b",
+  "scenarios": 39
+ },
+ "scenarios": [
+  {
+   "name": "agent-session/01",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Please investigate the failing build.",
+     "timestamp": 1
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Please investigate the failing build."
+    }
+   ]
+  },
+  {
+   "name": "agent-session/03",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Please investigate the failing build.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "Check the entry file first."
+      },
+      {
+       "type": "text",
+       "text": "I will look at the file."
+      },
+      {
+       "type": "toolCall",
+       "id": "c1",
+       "name": "read",
+       "arguments": {
+        "path": "/path/to/a.ts"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c1",
+     "toolName": "read",
+     "content": [
+      {
+       "type": "text",
+       "text": "line1\nline2"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Please investigate the failing build."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Check the entry file first.\nI will look at the file.\nHistorical tool call (non-executable): read args={\"path\":\"/path/to/a.ts\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical read, id=c1):\n"
+    },
+    {
+     "type": "text",
+     "text": "line1\nline2"
+    }
+   ]
+  },
+  {
+   "name": "agent-session/06",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Please investigate the failing build.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "Check the entry file first."
+      },
+      {
+       "type": "text",
+       "text": "I will look at the file."
+      },
+      {
+       "type": "toolCall",
+       "id": "c1",
+       "name": "read",
+       "arguments": {
+        "path": "/path/to/a.ts"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c1",
+     "toolName": "read",
+     "content": [
+      {
+       "type": "text",
+       "text": "line1\nline2"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Now two checks in parallel."
+      },
+      {
+       "type": "toolCall",
+       "id": "c2",
+       "name": "grep",
+       "arguments": {
+        "pattern": "foo"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "c3",
+       "name": "bash",
+       "arguments": {
+        "command": "ls"
+       }
+      }
+     ],
+     "timestamp": 4
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c2",
+     "toolName": "grep",
+     "content": [
+      {
+       "type": "text",
+       "text": "match: a.ts:3"
+      }
+     ],
+     "isError": false,
+     "timestamp": 5
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c3",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "screenshot:"
+      },
+      {
+       "type": "image",
+       "data": "AAAA",
+       "mimeType": "image/png"
+      },
+      {
+       "type": "text",
+       "text": "done"
+      }
+     ],
+     "isError": false,
+     "timestamp": 6
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Please investigate the failing build."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Check the entry file first.\nI will look at the file.\nHistorical tool call (non-executable): read args={\"path\":\"/path/to/a.ts\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical read, id=c1):\n"
+    },
+    {
+     "type": "text",
+     "text": "line1\nline2"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Now two checks in parallel.\nHistorical tool call (non-executable): grep args={\"pattern\":\"foo\"}\nHistorical tool call (non-executable): bash args={\"command\":\"ls\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical grep, id=c2):\n"
+    },
+    {
+     "type": "text",
+     "text": "match: a.ts:3"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=c3):\n"
+    },
+    {
+     "type": "text",
+     "text": "screenshot:"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "AAAA"
+     }
+    },
+    {
+     "type": "text",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "name": "agent-session/08",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Please investigate the failing build.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "Check the entry file first."
+      },
+      {
+       "type": "text",
+       "text": "I will look at the file."
+      },
+      {
+       "type": "toolCall",
+       "id": "c1",
+       "name": "read",
+       "arguments": {
+        "path": "/path/to/a.ts"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c1",
+     "toolName": "read",
+     "content": [
+      {
+       "type": "text",
+       "text": "line1\nline2"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Now two checks in parallel."
+      },
+      {
+       "type": "toolCall",
+       "id": "c2",
+       "name": "grep",
+       "arguments": {
+        "pattern": "foo"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "c3",
+       "name": "bash",
+       "arguments": {
+        "command": "ls"
+       }
+      }
+     ],
+     "timestamp": 4
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c2",
+     "toolName": "grep",
+     "content": [
+      {
+       "type": "text",
+       "text": "match: a.ts:3"
+      }
+     ],
+     "isError": false,
+     "timestamp": 5
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c3",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "screenshot:"
+      },
+      {
+       "type": "image",
+       "data": "AAAA",
+       "mimeType": "image/png"
+      },
+      {
+       "type": "text",
+       "text": "done"
+      }
+     ],
+     "isError": false,
+     "timestamp": 6
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Summary: the build fails in a.ts."
+      }
+     ],
+     "timestamp": 7
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Thanks, what about this one?"
+      },
+      {
+       "type": "image",
+       "data": "BBBB",
+       "mimeType": "image/png"
+      }
+     ],
+     "timestamp": 8
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Please investigate the failing build."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Check the entry file first.\nI will look at the file.\nHistorical tool call (non-executable): read args={\"path\":\"/path/to/a.ts\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical read, id=c1):\n"
+    },
+    {
+     "type": "text",
+     "text": "line1\nline2"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Now two checks in parallel.\nHistorical tool call (non-executable): grep args={\"pattern\":\"foo\"}\nHistorical tool call (non-executable): bash args={\"command\":\"ls\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical grep, id=c2):\n"
+    },
+    {
+     "type": "text",
+     "text": "match: a.ts:3"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=c3):\n"
+    },
+    {
+     "type": "text",
+     "text": "screenshot:"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "AAAA"
+     }
+    },
+    {
+     "type": "text",
+     "text": "done"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Summary: the build fails in a.ts."
+    },
+    {
+     "type": "text",
+     "text": "\n\nUSER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Thanks, what about this one?"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "BBBB"
+     }
+    }
+   ]
+  },
+  {
+   "name": "agent-session/10",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Please investigate the failing build.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "Check the entry file first."
+      },
+      {
+       "type": "text",
+       "text": "I will look at the file."
+      },
+      {
+       "type": "toolCall",
+       "id": "c1",
+       "name": "read",
+       "arguments": {
+        "path": "/path/to/a.ts"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c1",
+     "toolName": "read",
+     "content": [
+      {
+       "type": "text",
+       "text": "line1\nline2"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Now two checks in parallel."
+      },
+      {
+       "type": "toolCall",
+       "id": "c2",
+       "name": "grep",
+       "arguments": {
+        "pattern": "foo"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "c3",
+       "name": "bash",
+       "arguments": {
+        "command": "ls"
+       }
+      }
+     ],
+     "timestamp": 4
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c2",
+     "toolName": "grep",
+     "content": [
+      {
+       "type": "text",
+       "text": "match: a.ts:3"
+      }
+     ],
+     "isError": false,
+     "timestamp": 5
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c3",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "screenshot:"
+      },
+      {
+       "type": "image",
+       "data": "AAAA",
+       "mimeType": "image/png"
+      },
+      {
+       "type": "text",
+       "text": "done"
+      }
+     ],
+     "isError": false,
+     "timestamp": 6
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Summary: the build fails in a.ts."
+      }
+     ],
+     "timestamp": 7
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Thanks, what about this one?"
+      },
+      {
+       "type": "image",
+       "data": "BBBB",
+       "mimeType": "image/png"
+      }
+     ],
+     "timestamp": 8
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "toolCall",
+       "id": "c4",
+       "name": "read",
+       "arguments": {
+        "path": "/path/to/b.png"
+       }
+      }
+     ],
+     "timestamp": 9
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c4",
+     "toolName": "read",
+     "content": [
+      {
+       "type": "image",
+       "data": "CCCC",
+       "mimeType": "image/png"
+      }
+     ],
+     "isError": false,
+     "timestamp": 10
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Please investigate the failing build."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Check the entry file first.\nI will look at the file.\nHistorical tool call (non-executable): read args={\"path\":\"/path/to/a.ts\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical read, id=c1):\n"
+    },
+    {
+     "type": "text",
+     "text": "line1\nline2"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Now two checks in parallel.\nHistorical tool call (non-executable): grep args={\"pattern\":\"foo\"}\nHistorical tool call (non-executable): bash args={\"command\":\"ls\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical grep, id=c2):\n"
+    },
+    {
+     "type": "text",
+     "text": "match: a.ts:3"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=c3):\n"
+    },
+    {
+     "type": "text",
+     "text": "screenshot:"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "AAAA"
+     }
+    },
+    {
+     "type": "text",
+     "text": "done"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Summary: the build fails in a.ts."
+    },
+    {
+     "type": "text",
+     "text": "\n\nUSER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Thanks, what about this one?"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "BBBB"
+     }
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Historical tool call (non-executable): read args={\"path\":\"/path/to/b.png\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical read, id=c4):\n"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "CCCC"
+     }
+    },
+    {
+     "type": "text",
+     "text": "(see attached image)"
+    }
+   ]
+  },
+  {
+   "name": "agent-session/12",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Please investigate the failing build.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "Check the entry file first."
+      },
+      {
+       "type": "text",
+       "text": "I will look at the file."
+      },
+      {
+       "type": "toolCall",
+       "id": "c1",
+       "name": "read",
+       "arguments": {
+        "path": "/path/to/a.ts"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c1",
+     "toolName": "read",
+     "content": [
+      {
+       "type": "text",
+       "text": "line1\nline2"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Now two checks in parallel."
+      },
+      {
+       "type": "toolCall",
+       "id": "c2",
+       "name": "grep",
+       "arguments": {
+        "pattern": "foo"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "c3",
+       "name": "bash",
+       "arguments": {
+        "command": "ls"
+       }
+      }
+     ],
+     "timestamp": 4
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c2",
+     "toolName": "grep",
+     "content": [
+      {
+       "type": "text",
+       "text": "match: a.ts:3"
+      }
+     ],
+     "isError": false,
+     "timestamp": 5
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c3",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "screenshot:"
+      },
+      {
+       "type": "image",
+       "data": "AAAA",
+       "mimeType": "image/png"
+      },
+      {
+       "type": "text",
+       "text": "done"
+      }
+     ],
+     "isError": false,
+     "timestamp": 6
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Summary: the build fails in a.ts."
+      }
+     ],
+     "timestamp": 7
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Thanks, what about this one?"
+      },
+      {
+       "type": "image",
+       "data": "BBBB",
+       "mimeType": "image/png"
+      }
+     ],
+     "timestamp": 8
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "toolCall",
+       "id": "c4",
+       "name": "read",
+       "arguments": {
+        "path": "/path/to/b.png"
+       }
+      }
+     ],
+     "timestamp": 9
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c4",
+     "toolName": "read",
+     "content": [
+      {
+       "type": "image",
+       "data": "CCCC",
+       "mimeType": "image/png"
+      }
+     ],
+     "isError": false,
+     "timestamp": 10
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Looks fine."
+      }
+     ],
+     "timestamp": 11
+    },
+    {
+     "role": "user",
+     "content": "Run twelve in parallel.",
+     "timestamp": 12
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Please investigate the failing build."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Check the entry file first.\nI will look at the file.\nHistorical tool call (non-executable): read args={\"path\":\"/path/to/a.ts\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical read, id=c1):\n"
+    },
+    {
+     "type": "text",
+     "text": "line1\nline2"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Now two checks in parallel.\nHistorical tool call (non-executable): grep args={\"pattern\":\"foo\"}\nHistorical tool call (non-executable): bash args={\"command\":\"ls\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical grep, id=c2):\n"
+    },
+    {
+     "type": "text",
+     "text": "match: a.ts:3"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=c3):\n"
+    },
+    {
+     "type": "text",
+     "text": "screenshot:"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "AAAA"
+     }
+    },
+    {
+     "type": "text",
+     "text": "done"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Summary: the build fails in a.ts."
+    },
+    {
+     "type": "text",
+     "text": "\n\nUSER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Thanks, what about this one?"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "BBBB"
+     }
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Historical tool call (non-executable): read args={\"path\":\"/path/to/b.png\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical read, id=c4):\n"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "CCCC"
+     }
+    },
+    {
+     "type": "text",
+     "text": "(see attached image)"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Looks fine."
+    },
+    {
+     "type": "text",
+     "text": "\n\nUSER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Run twelve in parallel."
+    }
+   ]
+  },
+  {
+   "name": "agent-session/25",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Please investigate the failing build.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "Check the entry file first."
+      },
+      {
+       "type": "text",
+       "text": "I will look at the file."
+      },
+      {
+       "type": "toolCall",
+       "id": "c1",
+       "name": "read",
+       "arguments": {
+        "path": "/path/to/a.ts"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c1",
+     "toolName": "read",
+     "content": [
+      {
+       "type": "text",
+       "text": "line1\nline2"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Now two checks in parallel."
+      },
+      {
+       "type": "toolCall",
+       "id": "c2",
+       "name": "grep",
+       "arguments": {
+        "pattern": "foo"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "c3",
+       "name": "bash",
+       "arguments": {
+        "command": "ls"
+       }
+      }
+     ],
+     "timestamp": 4
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c2",
+     "toolName": "grep",
+     "content": [
+      {
+       "type": "text",
+       "text": "match: a.ts:3"
+      }
+     ],
+     "isError": false,
+     "timestamp": 5
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c3",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "screenshot:"
+      },
+      {
+       "type": "image",
+       "data": "AAAA",
+       "mimeType": "image/png"
+      },
+      {
+       "type": "text",
+       "text": "done"
+      }
+     ],
+     "isError": false,
+     "timestamp": 6
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Summary: the build fails in a.ts."
+      }
+     ],
+     "timestamp": 7
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Thanks, what about this one?"
+      },
+      {
+       "type": "image",
+       "data": "BBBB",
+       "mimeType": "image/png"
+      }
+     ],
+     "timestamp": 8
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "toolCall",
+       "id": "c4",
+       "name": "read",
+       "arguments": {
+        "path": "/path/to/b.png"
+       }
+      }
+     ],
+     "timestamp": 9
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c4",
+     "toolName": "read",
+     "content": [
+      {
+       "type": "image",
+       "data": "CCCC",
+       "mimeType": "image/png"
+      }
+     ],
+     "isError": false,
+     "timestamp": 10
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Looks fine."
+      }
+     ],
+     "timestamp": 11
+    },
+    {
+     "role": "user",
+     "content": "Run twelve in parallel.",
+     "timestamp": 12
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Running."
+      },
+      {
+       "type": "toolCall",
+       "id": "p0",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 0"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p1",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 1"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p2",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 2"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p3",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 3"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p4",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 4"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p5",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 5"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p6",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 6"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p7",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 7"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p8",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 8"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p9",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 9"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p10",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 10"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p11",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 11"
+       }
+      }
+     ],
+     "timestamp": 13
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 0"
+      }
+     ],
+     "isError": false,
+     "timestamp": 14
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p1",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 1"
+      }
+     ],
+     "isError": false,
+     "timestamp": 15
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p2",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 2"
+      }
+     ],
+     "isError": false,
+     "timestamp": 16
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p3",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 3"
+      }
+     ],
+     "isError": false,
+     "timestamp": 17
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p4",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 4"
+      }
+     ],
+     "isError": false,
+     "timestamp": 18
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p5",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 5"
+      }
+     ],
+     "isError": false,
+     "timestamp": 19
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p6",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 6"
+      }
+     ],
+     "isError": false,
+     "timestamp": 20
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p7",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 7"
+      }
+     ],
+     "isError": false,
+     "timestamp": 21
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p8",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 8"
+      }
+     ],
+     "isError": false,
+     "timestamp": 22
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p9",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 9"
+      }
+     ],
+     "isError": false,
+     "timestamp": 23
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p10",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 10"
+      }
+     ],
+     "isError": false,
+     "timestamp": 24
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p11",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 11"
+      }
+     ],
+     "isError": false,
+     "timestamp": 25
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Please investigate the failing build."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Check the entry file first.\nI will look at the file.\nHistorical tool call (non-executable): read args={\"path\":\"/path/to/a.ts\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical read, id=c1):\n"
+    },
+    {
+     "type": "text",
+     "text": "line1\nline2"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Now two checks in parallel.\nHistorical tool call (non-executable): grep args={\"pattern\":\"foo\"}\nHistorical tool call (non-executable): bash args={\"command\":\"ls\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical grep, id=c2):\n"
+    },
+    {
+     "type": "text",
+     "text": "match: a.ts:3"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=c3):\n"
+    },
+    {
+     "type": "text",
+     "text": "screenshot:"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "AAAA"
+     }
+    },
+    {
+     "type": "text",
+     "text": "done"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Summary: the build fails in a.ts."
+    },
+    {
+     "type": "text",
+     "text": "\n\nUSER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Thanks, what about this one?"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "BBBB"
+     }
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Historical tool call (non-executable): read args={\"path\":\"/path/to/b.png\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical read, id=c4):\n"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "CCCC"
+     }
+    },
+    {
+     "type": "text",
+     "text": "(see attached image)"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Looks fine."
+    },
+    {
+     "type": "text",
+     "text": "\n\nUSER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Run twelve in parallel."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Running.\nHistorical tool call (non-executable): bash args={\"command\":\"echo 0\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 1\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 2\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 3\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 4\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 5\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 6\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 7\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 8\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 9\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 10\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 11\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p0):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 0"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p1):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 1"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p2):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 2"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p3):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 3"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p4):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 4"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p5):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 5"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p6):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 6"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p7):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 7"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p8):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 8"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p9):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 9"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p10):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 10"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p11):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 11"
+    }
+   ]
+  },
+  {
+   "name": "agent-session/27",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Please investigate the failing build.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "Check the entry file first."
+      },
+      {
+       "type": "text",
+       "text": "I will look at the file."
+      },
+      {
+       "type": "toolCall",
+       "id": "c1",
+       "name": "read",
+       "arguments": {
+        "path": "/path/to/a.ts"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c1",
+     "toolName": "read",
+     "content": [
+      {
+       "type": "text",
+       "text": "line1\nline2"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Now two checks in parallel."
+      },
+      {
+       "type": "toolCall",
+       "id": "c2",
+       "name": "grep",
+       "arguments": {
+        "pattern": "foo"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "c3",
+       "name": "bash",
+       "arguments": {
+        "command": "ls"
+       }
+      }
+     ],
+     "timestamp": 4
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c2",
+     "toolName": "grep",
+     "content": [
+      {
+       "type": "text",
+       "text": "match: a.ts:3"
+      }
+     ],
+     "isError": false,
+     "timestamp": 5
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c3",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "screenshot:"
+      },
+      {
+       "type": "image",
+       "data": "AAAA",
+       "mimeType": "image/png"
+      },
+      {
+       "type": "text",
+       "text": "done"
+      }
+     ],
+     "isError": false,
+     "timestamp": 6
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Summary: the build fails in a.ts."
+      }
+     ],
+     "timestamp": 7
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "Thanks, what about this one?"
+      },
+      {
+       "type": "image",
+       "data": "BBBB",
+       "mimeType": "image/png"
+      }
+     ],
+     "timestamp": 8
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "toolCall",
+       "id": "c4",
+       "name": "read",
+       "arguments": {
+        "path": "/path/to/b.png"
+       }
+      }
+     ],
+     "timestamp": 9
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "c4",
+     "toolName": "read",
+     "content": [
+      {
+       "type": "image",
+       "data": "CCCC",
+       "mimeType": "image/png"
+      }
+     ],
+     "isError": false,
+     "timestamp": 10
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Looks fine."
+      }
+     ],
+     "timestamp": 11
+    },
+    {
+     "role": "user",
+     "content": "Run twelve in parallel.",
+     "timestamp": 12
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Running."
+      },
+      {
+       "type": "toolCall",
+       "id": "p0",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 0"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p1",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 1"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p2",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 2"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p3",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 3"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p4",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 4"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p5",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 5"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p6",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 6"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p7",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 7"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p8",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 8"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p9",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 9"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p10",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 10"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "p11",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 11"
+       }
+      }
+     ],
+     "timestamp": 13
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 0"
+      }
+     ],
+     "isError": false,
+     "timestamp": 14
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p1",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 1"
+      }
+     ],
+     "isError": false,
+     "timestamp": 15
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p2",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 2"
+      }
+     ],
+     "isError": false,
+     "timestamp": 16
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p3",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 3"
+      }
+     ],
+     "isError": false,
+     "timestamp": 17
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p4",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 4"
+      }
+     ],
+     "isError": false,
+     "timestamp": 18
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p5",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 5"
+      }
+     ],
+     "isError": false,
+     "timestamp": 19
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p6",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 6"
+      }
+     ],
+     "isError": false,
+     "timestamp": 20
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p7",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 7"
+      }
+     ],
+     "isError": false,
+     "timestamp": 21
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p8",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 8"
+      }
+     ],
+     "isError": false,
+     "timestamp": 22
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p9",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 9"
+      }
+     ],
+     "isError": false,
+     "timestamp": 23
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p10",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 10"
+      }
+     ],
+     "isError": false,
+     "timestamp": 24
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "p11",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 11"
+      }
+     ],
+     "isError": false,
+     "timestamp": 25
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "All twelve finished."
+      }
+     ],
+     "timestamp": 26
+    },
+    {
+     "role": "user",
+     "content": "Bye.",
+     "timestamp": 27
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Please investigate the failing build."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Check the entry file first.\nI will look at the file.\nHistorical tool call (non-executable): read args={\"path\":\"/path/to/a.ts\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical read, id=c1):\n"
+    },
+    {
+     "type": "text",
+     "text": "line1\nline2"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Now two checks in parallel.\nHistorical tool call (non-executable): grep args={\"pattern\":\"foo\"}\nHistorical tool call (non-executable): bash args={\"command\":\"ls\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical grep, id=c2):\n"
+    },
+    {
+     "type": "text",
+     "text": "match: a.ts:3"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=c3):\n"
+    },
+    {
+     "type": "text",
+     "text": "screenshot:"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "AAAA"
+     }
+    },
+    {
+     "type": "text",
+     "text": "done"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Summary: the build fails in a.ts."
+    },
+    {
+     "type": "text",
+     "text": "\n\nUSER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Thanks, what about this one?"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "BBBB"
+     }
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Historical tool call (non-executable): read args={\"path\":\"/path/to/b.png\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical read, id=c4):\n"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "CCCC"
+     }
+    },
+    {
+     "type": "text",
+     "text": "(see attached image)"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Looks fine."
+    },
+    {
+     "type": "text",
+     "text": "\n\nUSER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Run twelve in parallel."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Running.\nHistorical tool call (non-executable): bash args={\"command\":\"echo 0\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 1\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 2\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 3\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 4\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 5\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 6\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 7\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 8\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 9\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 10\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 11\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p0):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 0"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p1):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 1"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p2):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 2"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p3):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 3"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p4):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 4"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p5):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 5"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p6):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 6"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p7):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 7"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p8):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 8"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p9):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 9"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p10):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 10"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=p11):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 11"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "All twelve finished."
+    },
+    {
+     "type": "text",
+     "text": "\n\nUSER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Bye."
+    }
+   ]
+  },
+  {
+   "name": "parallel/k=01/base",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Start.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "First."
+      },
+      {
+       "type": "toolCall",
+       "id": "q0",
+       "name": "bash",
+       "arguments": {
+        "command": "pwd"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "q0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "/path/to/dir"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Start."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "First.\nHistorical tool call (non-executable): bash args={\"command\":\"pwd\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=q0):\n"
+    },
+    {
+     "type": "text",
+     "text": "/path/to/dir"
+    }
+   ]
+  },
+  {
+   "name": "parallel/k=01/next",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Start.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "First."
+      },
+      {
+       "type": "toolCall",
+       "id": "q0",
+       "name": "bash",
+       "arguments": {
+        "command": "pwd"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "q0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "/path/to/dir"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Parallel."
+      },
+      {
+       "type": "toolCall",
+       "id": "r0",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 0"
+       }
+      }
+     ],
+     "timestamp": 4
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 0"
+      }
+     ],
+     "isError": false,
+     "timestamp": 5
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Start."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "First.\nHistorical tool call (non-executable): bash args={\"command\":\"pwd\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=q0):\n"
+    },
+    {
+     "type": "text",
+     "text": "/path/to/dir"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Parallel.\nHistorical tool call (non-executable): bash args={\"command\":\"echo 0\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r0):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 0"
+    }
+   ]
+  },
+  {
+   "name": "parallel/k=02/base",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Start.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "First."
+      },
+      {
+       "type": "toolCall",
+       "id": "q0",
+       "name": "bash",
+       "arguments": {
+        "command": "pwd"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "q0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "/path/to/dir"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Start."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "First.\nHistorical tool call (non-executable): bash args={\"command\":\"pwd\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=q0):\n"
+    },
+    {
+     "type": "text",
+     "text": "/path/to/dir"
+    }
+   ]
+  },
+  {
+   "name": "parallel/k=02/next",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Start.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "First."
+      },
+      {
+       "type": "toolCall",
+       "id": "q0",
+       "name": "bash",
+       "arguments": {
+        "command": "pwd"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "q0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "/path/to/dir"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Parallel."
+      },
+      {
+       "type": "toolCall",
+       "id": "r0",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 0"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r1",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 1"
+       }
+      }
+     ],
+     "timestamp": 4
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 0"
+      }
+     ],
+     "isError": false,
+     "timestamp": 5
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r1",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 1"
+      }
+     ],
+     "isError": false,
+     "timestamp": 6
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Start."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "First.\nHistorical tool call (non-executable): bash args={\"command\":\"pwd\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=q0):\n"
+    },
+    {
+     "type": "text",
+     "text": "/path/to/dir"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Parallel.\nHistorical tool call (non-executable): bash args={\"command\":\"echo 0\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 1\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r0):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 0"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r1):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 1"
+    }
+   ]
+  },
+  {
+   "name": "parallel/k=07/base",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Start.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "First."
+      },
+      {
+       "type": "toolCall",
+       "id": "q0",
+       "name": "bash",
+       "arguments": {
+        "command": "pwd"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "q0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "/path/to/dir"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Start."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "First.\nHistorical tool call (non-executable): bash args={\"command\":\"pwd\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=q0):\n"
+    },
+    {
+     "type": "text",
+     "text": "/path/to/dir"
+    }
+   ]
+  },
+  {
+   "name": "parallel/k=07/next",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Start.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "First."
+      },
+      {
+       "type": "toolCall",
+       "id": "q0",
+       "name": "bash",
+       "arguments": {
+        "command": "pwd"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "q0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "/path/to/dir"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Parallel."
+      },
+      {
+       "type": "toolCall",
+       "id": "r0",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 0"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r1",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 1"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r2",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 2"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r3",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 3"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r4",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 4"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r5",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 5"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r6",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 6"
+       }
+      }
+     ],
+     "timestamp": 4
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 0"
+      }
+     ],
+     "isError": false,
+     "timestamp": 5
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r1",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 1"
+      }
+     ],
+     "isError": false,
+     "timestamp": 6
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r2",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 2"
+      }
+     ],
+     "isError": false,
+     "timestamp": 7
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r3",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 3"
+      }
+     ],
+     "isError": false,
+     "timestamp": 8
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r4",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 4"
+      }
+     ],
+     "isError": false,
+     "timestamp": 9
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r5",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 5"
+      }
+     ],
+     "isError": false,
+     "timestamp": 10
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r6",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 6"
+      }
+     ],
+     "isError": false,
+     "timestamp": 11
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Start."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "First.\nHistorical tool call (non-executable): bash args={\"command\":\"pwd\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=q0):\n"
+    },
+    {
+     "type": "text",
+     "text": "/path/to/dir"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Parallel.\nHistorical tool call (non-executable): bash args={\"command\":\"echo 0\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 1\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 2\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 3\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 4\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 5\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 6\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r0):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 0"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r1):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 1"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r2):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 2"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r3):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 3"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r4):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 4"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r5):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 5"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r6):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 6"
+    }
+   ]
+  },
+  {
+   "name": "parallel/k=12/base",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Start.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "First."
+      },
+      {
+       "type": "toolCall",
+       "id": "q0",
+       "name": "bash",
+       "arguments": {
+        "command": "pwd"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "q0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "/path/to/dir"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Start."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "First.\nHistorical tool call (non-executable): bash args={\"command\":\"pwd\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=q0):\n"
+    },
+    {
+     "type": "text",
+     "text": "/path/to/dir"
+    }
+   ]
+  },
+  {
+   "name": "parallel/k=12/next",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Start.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "First."
+      },
+      {
+       "type": "toolCall",
+       "id": "q0",
+       "name": "bash",
+       "arguments": {
+        "command": "pwd"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "q0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "/path/to/dir"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Parallel."
+      },
+      {
+       "type": "toolCall",
+       "id": "r0",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 0"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r1",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 1"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r2",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 2"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r3",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 3"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r4",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 4"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r5",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 5"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r6",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 6"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r7",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 7"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r8",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 8"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r9",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 9"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r10",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 10"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r11",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 11"
+       }
+      }
+     ],
+     "timestamp": 4
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 0"
+      }
+     ],
+     "isError": false,
+     "timestamp": 5
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r1",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 1"
+      }
+     ],
+     "isError": false,
+     "timestamp": 6
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r2",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 2"
+      }
+     ],
+     "isError": false,
+     "timestamp": 7
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r3",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 3"
+      }
+     ],
+     "isError": false,
+     "timestamp": 8
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r4",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 4"
+      }
+     ],
+     "isError": false,
+     "timestamp": 9
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r5",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 5"
+      }
+     ],
+     "isError": false,
+     "timestamp": 10
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r6",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 6"
+      }
+     ],
+     "isError": false,
+     "timestamp": 11
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r7",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 7"
+      }
+     ],
+     "isError": false,
+     "timestamp": 12
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r8",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 8"
+      }
+     ],
+     "isError": false,
+     "timestamp": 13
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r9",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 9"
+      }
+     ],
+     "isError": false,
+     "timestamp": 14
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r10",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 10"
+      }
+     ],
+     "isError": false,
+     "timestamp": 15
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r11",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 11"
+      }
+     ],
+     "isError": false,
+     "timestamp": 16
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Start."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "First.\nHistorical tool call (non-executable): bash args={\"command\":\"pwd\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=q0):\n"
+    },
+    {
+     "type": "text",
+     "text": "/path/to/dir"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Parallel.\nHistorical tool call (non-executable): bash args={\"command\":\"echo 0\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 1\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 2\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 3\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 4\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 5\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 6\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 7\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 8\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 9\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 10\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 11\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r0):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 0"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r1):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 1"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r2):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 2"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r3):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 3"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r4):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 4"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r5):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 5"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r6):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 6"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r7):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 7"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r8):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 8"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r9):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 9"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r10):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 10"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r11):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 11"
+    }
+   ]
+  },
+  {
+   "name": "parallel/k=20/base",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Start.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "First."
+      },
+      {
+       "type": "toolCall",
+       "id": "q0",
+       "name": "bash",
+       "arguments": {
+        "command": "pwd"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "q0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "/path/to/dir"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Start."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "First.\nHistorical tool call (non-executable): bash args={\"command\":\"pwd\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=q0):\n"
+    },
+    {
+     "type": "text",
+     "text": "/path/to/dir"
+    }
+   ]
+  },
+  {
+   "name": "parallel/k=20/next",
+   "messages": [
+    {
+     "role": "user",
+     "content": "Start.",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "First."
+      },
+      {
+       "type": "toolCall",
+       "id": "q0",
+       "name": "bash",
+       "arguments": {
+        "command": "pwd"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "q0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "/path/to/dir"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "Parallel."
+      },
+      {
+       "type": "toolCall",
+       "id": "r0",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 0"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r1",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 1"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r2",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 2"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r3",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 3"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r4",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 4"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r5",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 5"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r6",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 6"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r7",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 7"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r8",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 8"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r9",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 9"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r10",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 10"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r11",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 11"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r12",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 12"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r13",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 13"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r14",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 14"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r15",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 15"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r16",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 16"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r17",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 17"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r18",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 18"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "r19",
+       "name": "bash",
+       "arguments": {
+        "command": "echo 19"
+       }
+      }
+     ],
+     "timestamp": 4
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r0",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 0"
+      }
+     ],
+     "isError": false,
+     "timestamp": 5
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r1",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 1"
+      }
+     ],
+     "isError": false,
+     "timestamp": 6
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r2",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 2"
+      }
+     ],
+     "isError": false,
+     "timestamp": 7
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r3",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 3"
+      }
+     ],
+     "isError": false,
+     "timestamp": 8
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r4",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 4"
+      }
+     ],
+     "isError": false,
+     "timestamp": 9
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r5",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 5"
+      }
+     ],
+     "isError": false,
+     "timestamp": 10
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r6",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 6"
+      }
+     ],
+     "isError": false,
+     "timestamp": 11
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r7",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 7"
+      }
+     ],
+     "isError": false,
+     "timestamp": 12
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r8",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 8"
+      }
+     ],
+     "isError": false,
+     "timestamp": 13
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r9",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 9"
+      }
+     ],
+     "isError": false,
+     "timestamp": 14
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r10",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 10"
+      }
+     ],
+     "isError": false,
+     "timestamp": 15
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r11",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 11"
+      }
+     ],
+     "isError": false,
+     "timestamp": 16
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r12",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 12"
+      }
+     ],
+     "isError": false,
+     "timestamp": 17
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r13",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 13"
+      }
+     ],
+     "isError": false,
+     "timestamp": 18
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r14",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 14"
+      }
+     ],
+     "isError": false,
+     "timestamp": 19
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r15",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 15"
+      }
+     ],
+     "isError": false,
+     "timestamp": 20
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r16",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 16"
+      }
+     ],
+     "isError": false,
+     "timestamp": 21
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r17",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 17"
+      }
+     ],
+     "isError": false,
+     "timestamp": 22
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r18",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 18"
+      }
+     ],
+     "isError": false,
+     "timestamp": 23
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "r19",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "out 19"
+      }
+     ],
+     "isError": false,
+     "timestamp": 24
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "Start."
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "First.\nHistorical tool call (non-executable): bash args={\"command\":\"pwd\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=q0):\n"
+    },
+    {
+     "type": "text",
+     "text": "/path/to/dir"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Parallel.\nHistorical tool call (non-executable): bash args={\"command\":\"echo 0\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 1\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 2\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 3\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 4\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 5\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 6\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 7\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 8\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 9\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 10\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 11\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 12\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 13\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 14\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 15\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 16\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 17\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 18\"}\nHistorical tool call (non-executable): bash args={\"command\":\"echo 19\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r0):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 0"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r1):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 1"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r2):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 2"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r3):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 3"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r4):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 4"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r5):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 5"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r6):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 6"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r7):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 7"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r8):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 8"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r9):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 9"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r10):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 10"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r11):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 11"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r12):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 12"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r13):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 13"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r14):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 14"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r15):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 15"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r16):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 16"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r17):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 17"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r18):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 18"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=r19):\n"
+    },
+    {
+     "type": "text",
+     "text": "out 19"
+    }
+   ]
+  },
+  {
+   "name": "empty-context",
+   "messages": [],
+   "blocks": [
+    {
+     "type": "text",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "name": "empty-context-with-note",
+   "messages": [],
+   "toolWatchNote": "note only",
+   "blocks": [
+    {
+     "type": "text",
+     "text": "RECOVERED TOOL RESULTS:\n"
+    },
+    {
+     "type": "text",
+     "text": "note only"
+    }
+   ]
+  },
+  {
+   "name": "user-only/string",
+   "messages": [
+    {
+     "role": "user",
+     "content": "hello",
+     "timestamp": 1
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "hello"
+    }
+   ]
+  },
+  {
+   "name": "user-only/text-image-text",
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "before"
+      },
+      {
+       "type": "image",
+       "data": "DDDD",
+       "mimeType": "image/png"
+      },
+      {
+       "type": "text",
+       "text": "after"
+      }
+     ],
+     "timestamp": 1
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "before"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "DDDD"
+     }
+    },
+    {
+     "type": "text",
+     "text": "after"
+    }
+   ]
+  },
+  {
+   "name": "user-only/image-only",
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "image",
+       "data": "EEEE",
+       "mimeType": "image/png"
+      }
+     ],
+     "timestamp": 1
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "EEEE"
+     }
+    },
+    {
+     "type": "text",
+     "text": "(see attached image)"
+    }
+   ]
+  },
+  {
+   "name": "user-only/empty-text-items",
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": ""
+      },
+      {
+       "type": "text",
+       "text": ""
+      }
+     ],
+     "timestamp": 1
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": ""
+    },
+    {
+     "type": "text",
+     "text": ""
+    },
+    {
+     "type": "text",
+     "text": "(see attached image)"
+    }
+   ]
+  },
+  {
+   "name": "user-only/empty-string",
+   "messages": [
+    {
+     "role": "user",
+     "content": "",
+     "timestamp": 1
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "(see attached image)"
+    }
+   ]
+  },
+  {
+   "name": "user-only/unknown-block",
+   "messages": [
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "x"
+      },
+      {
+       "type": "audio",
+       "data": "ZZ"
+      }
+     ],
+     "timestamp": 1
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "x"
+    },
+    {
+     "type": "text",
+     "text": "[audio]"
+    }
+   ]
+  },
+  {
+   "name": "user-only/two-users",
+   "messages": [
+    {
+     "role": "user",
+     "content": "first",
+     "timestamp": 1
+    },
+    {
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "second"
+      },
+      {
+       "type": "image",
+       "data": "FFFF",
+       "mimeType": "image/png"
+      }
+     ],
+     "timestamp": 2
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "first"
+    },
+    {
+     "type": "text",
+     "text": "\n\nUSER:\n"
+    },
+    {
+     "type": "text",
+     "text": "second"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "FFFF"
+     }
+    }
+   ]
+  },
+  {
+   "name": "orphan/tool-result-first",
+   "messages": [
+    {
+     "role": "toolResult",
+     "toolCallId": "o1",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "orphan out"
+      }
+     ],
+     "isError": false,
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "after orphan"
+      }
+     ],
+     "timestamp": 2
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "TOOL RESULT (historical bash, id=o1):\n"
+    },
+    {
+     "type": "text",
+     "text": "orphan out"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "after orphan"
+    }
+   ]
+  },
+  {
+   "name": "orphan/tool-result-after-user",
+   "messages": [
+    {
+     "role": "user",
+     "content": "hi",
+     "timestamp": 1
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "o2",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "orphan after user"
+      }
+     ],
+     "isError": false,
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "o3",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "second"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "user",
+     "content": "next",
+     "timestamp": 4
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "hi"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=o2):\n"
+    },
+    {
+     "type": "text",
+     "text": "orphan after user"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=o3):\n"
+    },
+    {
+     "type": "text",
+     "text": "second"
+    },
+    {
+     "type": "text",
+     "text": "\n\nUSER:\n"
+    },
+    {
+     "type": "text",
+     "text": "next"
+    }
+   ]
+  },
+  {
+   "name": "orphan/assistant-first",
+   "messages": [
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "I start"
+      },
+      {
+       "type": "toolCall",
+       "id": "a1",
+       "name": "bash",
+       "arguments": {
+        "command": "ls"
+       }
+      }
+     ],
+     "timestamp": 1
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "a1",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "ok"
+      }
+     ],
+     "isError": false,
+     "timestamp": 2
+    },
+    {
+     "role": "user",
+     "content": "continue",
+     "timestamp": 3
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "ASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "I start\nHistorical tool call (non-executable): bash args={\"command\":\"ls\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=a1):\n"
+    },
+    {
+     "type": "text",
+     "text": "ok"
+    },
+    {
+     "type": "text",
+     "text": "\n\nUSER:\n"
+    },
+    {
+     "type": "text",
+     "text": "continue"
+    }
+   ]
+  },
+  {
+   "name": "assistant-variants",
+   "messages": [
+    {
+     "role": "user",
+     "content": "go",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": "plain string content",
+     "timestamp": 2
+    },
+    {
+     "role": "assistant",
+     "content": [],
+     "timestamp": 3
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": ""
+      }
+     ],
+     "timestamp": 4
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "mystery",
+       "foo": 1
+      }
+     ],
+     "timestamp": 5
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "thinking",
+       "thinking": "only thinking"
+      }
+     ],
+     "timestamp": 6
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "a"
+      },
+      {
+       "type": "text",
+       "text": "b"
+      }
+     ],
+     "timestamp": 7
+    },
+    {
+     "role": "user",
+     "content": "again",
+     "timestamp": 8
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "go"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "plain string content"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "[mystery]"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "only thinking"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "a\nb"
+    },
+    {
+     "type": "text",
+     "text": "\n\nUSER:\n"
+    },
+    {
+     "type": "text",
+     "text": "again"
+    }
+   ]
+  },
+  {
+   "name": "tool-result-variants",
+   "messages": [
+    {
+     "role": "user",
+     "content": "go",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "toolCall",
+       "id": "v1",
+       "name": "bash",
+       "arguments": {}
+      },
+      {
+       "type": "toolCall",
+       "id": "v2",
+       "name": "bash",
+       "arguments": {}
+      },
+      {
+       "type": "toolCall",
+       "id": "v3",
+       "name": "bash",
+       "arguments": {}
+      },
+      {
+       "type": "toolCall",
+       "id": "v4",
+       "name": "bash",
+       "arguments": {}
+      },
+      {
+       "type": "toolCall",
+       "id": "v5",
+       "name": "bash",
+       "arguments": {}
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "v1",
+     "toolName": "bash",
+     "content": [],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "v2",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": ""
+      }
+     ],
+     "isError": false,
+     "timestamp": 4
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "v3",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "mystery"
+      }
+     ],
+     "isError": false,
+     "timestamp": 5
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "v4",
+     "toolName": "bash",
+     "content": "string content",
+     "isError": false,
+     "timestamp": 6
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "v5",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "image",
+       "data": "GGGG",
+       "mimeType": "image/png"
+      },
+      {
+       "type": "text",
+       "text": "   "
+      }
+     ],
+     "isError": false,
+     "timestamp": 7
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "done"
+      }
+     ],
+     "timestamp": 8
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "go"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Historical tool call (non-executable): bash args={}\nHistorical tool call (non-executable): bash args={}\nHistorical tool call (non-executable): bash args={}\nHistorical tool call (non-executable): bash args={}\nHistorical tool call (non-executable): bash args={}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=v1):\n"
+    },
+    {
+     "type": "text",
+     "text": "(see attached image)"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=v2):\n"
+    },
+    {
+     "type": "text",
+     "text": ""
+    },
+    {
+     "type": "text",
+     "text": "(see attached image)"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=v3):\n"
+    },
+    {
+     "type": "text",
+     "text": "[mystery]"
+    },
+    {
+     "type": "text",
+     "text": "(see attached image)"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=v4):\n"
+    },
+    {
+     "type": "text",
+     "text": "string content"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=v5):\n"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "GGGG"
+     }
+    },
+    {
+     "type": "text",
+     "text": "   "
+    },
+    {
+     "type": "text",
+     "text": "(see attached image)"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "done"
+    }
+   ]
+  },
+  {
+   "name": "image-then-text-in-run",
+   "messages": [
+    {
+     "role": "user",
+     "content": "go",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "see"
+      },
+      {
+       "type": "toolCall",
+       "id": "w1",
+       "name": "bash",
+       "arguments": {}
+      },
+      {
+       "type": "toolCall",
+       "id": "w2",
+       "name": "bash",
+       "arguments": {}
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "w1",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "image",
+       "data": "HHHH",
+       "mimeType": "image/png"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "w2",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "tail after image"
+      }
+     ],
+     "isError": false,
+     "timestamp": 4
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "end"
+      }
+     ],
+     "timestamp": 5
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "go"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "see\nHistorical tool call (non-executable): bash args={}\nHistorical tool call (non-executable): bash args={}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=w1):\n"
+    },
+    {
+     "type": "image",
+     "source": {
+      "type": "base64",
+      "media_type": "image/png",
+      "data": "HHHH"
+     }
+    },
+    {
+     "type": "text",
+     "text": "(see attached image)"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=w2):\n"
+    },
+    {
+     "type": "text",
+     "text": "tail after image"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "end"
+    }
+   ]
+  },
+  {
+   "name": "interleaved-roles",
+   "messages": [
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "a0"
+      }
+     ],
+     "timestamp": 1
+    },
+    {
+     "role": "user",
+     "content": "u1",
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "i1",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "t1"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "a1"
+      }
+     ],
+     "timestamp": 4
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "i2",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "t2"
+      }
+     ],
+     "isError": false,
+     "timestamp": 5
+    },
+    {
+     "role": "user",
+     "content": "u2",
+     "timestamp": 6
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "i3",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "t3"
+      }
+     ],
+     "isError": false,
+     "timestamp": 7
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "i4",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "t4"
+      }
+     ],
+     "isError": false,
+     "timestamp": 8
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "ASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "a0"
+    },
+    {
+     "type": "text",
+     "text": "\n\nUSER:\n"
+    },
+    {
+     "type": "text",
+     "text": "u1"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=i1):\n"
+    },
+    {
+     "type": "text",
+     "text": "t1"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "a1"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=i2):\n"
+    },
+    {
+     "type": "text",
+     "text": "t2"
+    },
+    {
+     "type": "text",
+     "text": "\n\nUSER:\n"
+    },
+    {
+     "type": "text",
+     "text": "u2"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=i3):\n"
+    },
+    {
+     "type": "text",
+     "text": "t3"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=i4):\n"
+    },
+    {
+     "type": "text",
+     "text": "t4"
+    }
+   ]
+  },
+  {
+   "name": "unknown-role-skipped",
+   "messages": [
+    {
+     "role": "user",
+     "content": "u",
+     "timestamp": 1
+    },
+    {
+     "role": "custom",
+     "content": "ignored",
+     "timestamp": 2
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "a"
+      }
+     ],
+     "timestamp": 3
+    },
+    {
+     "role": "custom",
+     "content": "x",
+     "timestamp": 4
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "k1",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "t"
+      }
+     ],
+     "isError": false,
+     "timestamp": 5
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "u"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "a"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=k1):\n"
+    },
+    {
+     "type": "text",
+     "text": "t"
+    }
+   ]
+  },
+  {
+   "name": "mapped-tool-names",
+   "toolNameMap": [
+    [
+     "read",
+     "mcp__pi__read"
+    ],
+    [
+     "bash",
+     "mcp__pi__bash"
+    ]
+   ],
+   "messages": [
+    {
+     "role": "user",
+     "content": "go",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "toolCall",
+       "id": "m1",
+       "name": "read",
+       "arguments": {
+        "path": "/path/to/a"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "m2",
+       "name": "Bash",
+       "arguments": {
+        "command": "ls"
+       }
+      },
+      {
+       "type": "toolCall",
+       "id": "m3",
+       "name": "grep",
+       "arguments": {
+        "pattern": "x"
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "m1",
+     "toolName": "read",
+     "content": [
+      {
+       "type": "text",
+       "text": "r"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "m2",
+     "toolName": "Bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "b"
+      }
+     ],
+     "isError": false,
+     "timestamp": 4
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "m3",
+     "toolName": "grep",
+     "content": [
+      {
+       "type": "text",
+       "text": "g"
+      }
+     ],
+     "isError": false,
+     "timestamp": 5
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "go"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Historical tool call (non-executable): mcp__pi__read args={\"path\":\"/path/to/a\"}\nHistorical tool call (non-executable): mcp__pi__bash args={\"command\":\"ls\"}\nHistorical tool call (non-executable): grep args={\"pattern\":\"x\"}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical mcp__pi__read, id=m1):\n"
+    },
+    {
+     "type": "text",
+     "text": "r"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical mcp__pi__bash, id=m2):\n"
+    },
+    {
+     "type": "text",
+     "text": "b"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical grep, id=m3):\n"
+    },
+    {
+     "type": "text",
+     "text": "g"
+    }
+   ]
+  },
+  {
+   "name": "tool-watch-note",
+   "toolWatchNote": "  \nTOOL RESULT (recovered bash, id=zz):\nrecovered output\n  ",
+   "messages": [
+    {
+     "role": "user",
+     "content": "go",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "calling"
+      },
+      {
+       "type": "toolCall",
+       "id": "n1",
+       "name": "bash",
+       "arguments": {}
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "n1",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "done"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "toolCall",
+       "id": "n2",
+       "name": "bash",
+       "arguments": {}
+      }
+     ],
+     "timestamp": 4
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "go"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "calling\nHistorical tool call (non-executable): bash args={}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=n1):\n"
+    },
+    {
+     "type": "text",
+     "text": "done"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "Historical tool call (non-executable): bash args={}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nRECOVERED TOOL RESULTS:\n"
+    },
+    {
+     "type": "text",
+     "text": "TOOL RESULT (recovered bash, id=zz):\nrecovered output"
+    }
+   ]
+  },
+  {
+   "name": "tool-watch-note-whitespace-only",
+   "toolWatchNote": "  \n \t ",
+   "messages": [
+    {
+     "role": "user",
+     "content": "go",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "a"
+      }
+     ],
+     "timestamp": 2
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "go"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "a"
+    }
+   ]
+  },
+  {
+   "name": "unicode-crlf-special",
+   "messages": [
+    {
+     "role": "user",
+     "content": "日本語 ✓ 🎉\r\nline two\ttab",
+     "timestamp": 1
+    },
+    {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "quote \" and \\ backslash"
+      },
+      {
+       "type": "toolCall",
+       "id": "x1",
+       "name": "bash",
+       "arguments": {
+        "command": "echo \"日本語\" && printf '%s\\n' 🎉",
+        "nested": {
+         "a": [
+          1,
+          2,
+          {
+           "b": null
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "timestamp": 2
+    },
+    {
+     "role": "toolResult",
+     "toolCallId": "x1",
+     "toolName": "bash",
+     "content": [
+      {
+       "type": "text",
+       "text": "日本語\r\n出力 🎉"
+      }
+     ],
+     "isError": false,
+     "timestamp": 3
+    }
+   ],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "USER:\n"
+    },
+    {
+     "type": "text",
+     "text": "日本語 ✓ 🎉\r\nline two\ttab"
+    },
+    {
+     "type": "text",
+     "text": "\n\nASSISTANT:\n"
+    },
+    {
+     "type": "text",
+     "text": "quote \" and \\ backslash\nHistorical tool call (non-executable): bash args={\"command\":\"echo \\\"日本語\\\" && printf '%s\\\\n' 🎉\",\"nested\":{\"a\":[1,2,{\"b\":null}]}}"
+    },
+    {
+     "type": "text",
+     "text": "\n\nTOOL RESULT (historical bash, id=x1):\n"
+    },
+    {
+     "type": "text",
+     "text": "日本語\r\n出力 🎉"
+    }
+   ]
+  }
+ ]
+}

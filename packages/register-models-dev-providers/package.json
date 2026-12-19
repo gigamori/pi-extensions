@@ -1,0 +1,38 @@
+{
+	"name": "@gigamori/pi-register-models-dev-providers",
+	"version": "0.1.0",
+	"publishConfig": { "access": "public" },
+	"description": "Pi coding agent extension: registers the providers and chat models of models.dev (an allowlist of upstream providers) as native pi providers",
+	"type": "module",
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"files": ["dist", "README.md", "README_ja.md"],
+	"scripts": {
+		"clean": "shx rm -rf dist",
+		"build": "tsgo -p tsconfig.build.json",
+		"test": "vitest --run"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-coding-agent": "^1.8.0",
+		"@earendil-works/pi-ai": "^1.8.0"
+	},
+	"devDependencies": {
+		"vitest": "^4.1.0"
+	},
+	"pi": {
+		"extensions": ["dist/index.js"]
+	},
+	"engines": { "node": ">=20.6.0" },
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/gigamori/pi-extensions.git",
+		"directory": "packages/register-models-dev-providers"
+	}
+}

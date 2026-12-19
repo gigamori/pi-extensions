@@ -1,0 +1,24 @@
+{
+  "name": "@gigamori/pi-tools-yaml-dispatcher",
+  "version": "0.1.0",
+  "license": "MIT",
+  "publishConfig": { "access": "public" },
+  "type": "module",
+  "description": "pi extension that registers each entry of tools.yaml as an LLM tool, dispatching invocations to the entry's command via stdin/stdout JSON.",
+  "scripts": {
+    "test": "vitest --run"
+  },
+  "pi": {
+    "extensions": ["./index.ts"]
+  },
+  "dependencies": {
+    "yaml": "^2.6.0"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "typebox": "*"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.0"
+  }
+}

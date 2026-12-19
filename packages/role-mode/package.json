@@ -1,0 +1,38 @@
+{
+  "name": "@gigamori/pi-role-mode",
+  "version": "0.1.0",
+  "publishConfig": { "access": "public" },
+  "description": "Pi coding agent extension: per-turn mode/role injection via mode:<name> and role:<value> slugs",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "pi": {
+    "extensions": ["dist/index.js"]
+  },
+  "scripts": {
+    "clean": "shx rm -rf dist",
+    "sync-defaults": "node --experimental-strip-types scripts/sync-default-modes.ts",
+    "build": "tsgo -p tsconfig.build.json && shx cp src/default-modes.yaml dist/",
+    "test": "vitest --run"
+  },
+  "dependencies": {
+    "yaml": "^2.8.2"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "^1.5.0",
+    "@earendil-works/pi-ai": "^1.5.0",
+    "@earendil-works/pi-agent-core": "^1.5.0"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.0"
+  },
+  "engines": { "node": ">=20.6.0" },
+  "license": "MIT"
+}

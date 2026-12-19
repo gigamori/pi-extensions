@@ -1,0 +1,24 @@
+{
+  "name": "pi-extensions",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.32.1",
+  "scripts": {
+    "clean": "pnpm -r --if-present run clean",
+    "build": "pnpm -r --if-present run build",
+    "test": "pnpm run check:test-comments && pnpm -r --if-present run test",
+    "check:test-comments": "node scripts/check-test-comments.cjs",
+    "check": "biome check --write --error-on-warnings . && tsgo --noEmit"
+  },
+  "engines": { "node": ">=20.6.0" },
+  "license": "MIT",
+  "devDependencies": {
+    "@anthropic-ai/sdk": "0.129.0",
+    "@earendil-works/pi-agent-core": "^1.10.0",
+    "@biomejs/biome": "2.5.3",
+    "@types/node": "^24.3.0",
+    "@typescript/native-preview": "7.0.0-dev.20260120.1",
+    "typescript": "^5.9.2",
+    "shx": "^0.4.0"
+  }
+}

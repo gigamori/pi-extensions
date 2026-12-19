@@ -1,0 +1,8 @@
+# Normalize all text files to LF on checkout and in the index.
+# biome formats to LF; mixed CRLF/LF broke tooling (taskflow progress rebuild
+# duplicated its table region, and biome flagged whole-file diffs) on 2026-06-24.
+* text=auto eol=lf
+
+# Vendored third-party copies must stay byte-identical to upstream (D-2);
+# exempt them from the repo-wide LF normalization above.
+packages/taskflow/vendor/** -text

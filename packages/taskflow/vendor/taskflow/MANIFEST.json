@@ -1,0 +1,178 @@
+{
+  "agents/progress-capture.md": {
+    "sha256": "48deb9751243ae7eb9f86a3674ffd053ead3bd540b267720925d12dda4e7836a",
+    "size": 11640
+  },
+  "agents/progress-router.md": {
+    "sha256": "1a86906f83b76144ac380be7528da44866524167a0c67da5241bab59e9f593ae",
+    "size": 12472
+  },
+  "agents/project-router.md": {
+    "sha256": "c6990cbfa8b5843cb633ff8bf97ac702587cb5de1c438b58667563af8f607e15",
+    "size": 10888
+  },
+  "hooks/child_context.py": {
+    "sha256": "1b958b7df45de9fea635b643f96b61b8509d95353d0911e34b63f129668e5b4e",
+    "size": 3646
+  },
+  "hooks/hooks.json": {
+    "sha256": "c8eb9f7dbe91c6f51c224c95897b4aed55220ef86da4258628d16554b030ac0a",
+    "size": 2358
+  },
+  "hooks/log_lock.py": {
+    "sha256": "c4565d0d82b7b692c04cba85d6437239831375fbbbd832c9e1e51a6a3b625118",
+    "size": 13776
+  },
+  "hooks/log_region.py": {
+    "sha256": "b03b0e235f79cf83bd68a1ba3ce5c91e60ea92bb58789c01c3c26c5fc4c288b3",
+    "size": 3303
+  },
+  "hooks/note_links.py": {
+    "sha256": "0fcb121af7c9448ceb67dfe44e5c6e2df3379864b34c528e80b6c8eb3f97d655",
+    "size": 11459
+  },
+  "hooks/notes_index_reminder.py": {
+    "sha256": "7a01301f64624261e4f0faf4351b35c44d589363183faec724115b062eac2c0d",
+    "size": 2066
+  },
+  "hooks/notes_push.py": {
+    "sha256": "e707b187d9b4c3f5ed22b7af5a673a511de226ef1a3e806e42e794da5e9c2d8b",
+    "size": 24884
+  },
+  "hooks/notes_scan_gate.py": {
+    "sha256": "f91f696f3f75cdaddcca18b5ebeb4ae7067de733c2868043866c954e6f234f9b",
+    "size": 5415
+  },
+  "hooks/pj_context.py": {
+    "sha256": "8c495e25f941c6f9a271a2a3dbd405b77267c15a6db481e3ba207756fb981af8",
+    "size": 1821
+  },
+  "hooks/precompact_flush.py": {
+    "sha256": "b2195d76fccd4ac022dcf78118dcefda307e7a217268bc4223d1d02406a79637",
+    "size": 8909
+  },
+  "hooks/progress_digest.py": {
+    "sha256": "f95c2835689e84aba7cb3850204b4a323eb5781a04c90a7abe99ab4d5264679f",
+    "size": 4516
+  },
+  "hooks/qmd_index.py": {
+    "sha256": "085c34581017311b2e75534122baffd5eee29d0b669ac6983457eec5c67a9bde",
+    "size": 22613
+  },
+  "hooks/read_capture.py": {
+    "sha256": "dbec1d5940c4f2572064ceea7f6cd9d106837adb4086a6a2088adb0f1152a105",
+    "size": 2636
+  },
+  "hooks/readonly.py": {
+    "sha256": "5da48c5c1a2bfc20b43ce6f261ec339fdf8f2acdcb19d4546df78e6dd13b9938",
+    "size": 4414
+  },
+  "hooks/session_compact_reset.py": {
+    "sha256": "f55094f0be0528371cee3da3bd39a656c42892b36e450fdea6288f6a113b18ad",
+    "size": 3012
+  },
+  "hooks/session_init.py": {
+    "sha256": "7deac951d36727a36f60e8ff822b4b1daa62e00714e32cc9baba9758b0030c7b",
+    "size": 35260
+  },
+  "hooks/session_progress_capture.py": {
+    "sha256": "a5321cdd618f2a950150ad7e6fddc2f430dafce56d709bde7894ede54b3aa71c",
+    "size": 128407
+  },
+  "hooks/session_sync.py": {
+    "sha256": "75b674e0e8dfee4f788afe6941208708f8fc8cd2d78b007f4e5e4d88ef9ac410",
+    "size": 3867
+  },
+  "hooks/task_rebuild_progress.py": {
+    "sha256": "d9ebc9adf21654c6101e1a6511508432ad137cb515ac3a60b39031d59a205283",
+    "size": 5352
+  },
+  "hooks/touched_capture.py": {
+    "sha256": "fe6df03f08f7de4ece68b366e5023e60cbc29fa50595d4bdb8e7f40962a73c4a",
+    "size": 44225
+  },
+  "hooks/tstamp.py": {
+    "sha256": "1c5b1462cfb265f3d030f972fc5b54d4c642be658c396fc2ca4d6d29b05b5f70",
+    "size": 1079
+  },
+  "prompts/guidelines_reminder.md": {
+    "sha256": "c660cd7a658860f431e1f092c7280ce3838eaa3b40120dbcfb4bf0c52d9d3bc4",
+    "size": 5393
+  },
+  "prompts/guidelines_reminder_manifest.md": {
+    "sha256": "ed609a7b4161b2eb6c225673dc73b9b97f01f7e42448b8098af9d03544fd254d",
+    "size": 3025
+  },
+  "prompts/notes_guidelines.md": {
+    "sha256": "14c2e9b55a1f979f650d9bdc50234dd5c018b714b809050702a3c5195ff33282",
+    "size": 9308
+  },
+  "prompts/progress_guidelines.md": {
+    "sha256": "e7de823696ea673485614857ecc0a9c5207e93669eea543559a78417a4221c72",
+    "size": 5244
+  },
+  "prompts/project_routing.md": {
+    "sha256": "ee278e1852f46f5854f430d8f88dd1cfd8eb2d20e0b5eb3ceb1d6d2843e07aab",
+    "size": 15018
+  },
+  "prompts/tasks_guidelines.md": {
+    "sha256": "95a3688552ef6d1226efec7c29d5b6d8215108707f0bf0e478271184c6d3a1c1",
+    "size": 4537
+  },
+  "scripts/audit_progress.py": {
+    "sha256": "8656a340f84209241d1c09ec1c7286aae88713a2d209aa108ca1039e561b87c8",
+    "size": 8480
+  },
+  "scripts/backfill_notes.py": {
+    "sha256": "360b5604663e1efcc126be4d0943f15ea1efa6c1a01dd6e42d44ffc58e9e4ae1",
+    "size": 13676
+  },
+  "scripts/backfill_origin.py": {
+    "sha256": "1299be82ec2d5e12a92f5a92682f35243204df5e1a00daa759be6c375a3728f3",
+    "size": 958
+  },
+  "scripts/check_progress.py": {
+    "sha256": "ec1e6791297760331f8e95e67556433b7324213fc3cbfa6bff18850df7759a0b",
+    "size": 44271
+  },
+  "scripts/clean_locks.py": {
+    "sha256": "0e7d81a4872c5905addf7287e9742ecc401b23f5d6e09d7f4bc79db99500008e",
+    "size": 6035
+  },
+  "scripts/generate_kanban.py": {
+    "sha256": "d31af14ed69da4cf7d2ac416f1b6838db867f008276c6b3d7cc5522f9f3d45f6",
+    "size": 93316
+  },
+  "scripts/helpers/walk_tasks.py": {
+    "sha256": "f3f80bb32e5dd9871c5ebafaf4eccbfdaa609b53384e6a1e141cbfbcc9bd75e4",
+    "size": 3226
+  },
+  "scripts/lint_test_knowledge.py": {
+    "sha256": "feefda2ca2d797bba8a9a933f8f18ade656cbf6d7ac7cb493be60e372606aeaa",
+    "size": 8872
+  },
+  "scripts/migrate_sid_tags.py": {
+    "sha256": "ffb2d15b6f5cb6b21dcf5b1c4dd12ba5af541f27c216137040f2950b544b4085",
+    "size": 5793
+  },
+  "scripts/pj_rules.py": {
+    "sha256": "ff6bf64fea809153dfab95eab9b908132b65fdb7d19e0fba5ab9ce1410f3c262",
+    "size": 5781
+  },
+  "scripts/rebuild_progress.py": {
+    "sha256": "cab68056bd1401fed0c929204cd1859f4c2e16efe18253351042d4f068483b4b",
+    "size": 11420
+  },
+  "scripts/view_progress.py": {
+    "sha256": "83309fbdd922a4ab4528c6e975ed0528e372d25736c15e356dd6a4ca95962324",
+    "size": 10113
+  },
+  "skills/pj-rules/SKILL.md": {
+    "sha256": "a4da144fe9bc18d73843a93fd94c60229f821dd14f112541cf917c455d5d72a1",
+    "size": 9455
+  },
+  "skills/progress/SKILL.md": {
+    "sha256": "f5a8651e2e8240e970cb64a510de8513d546ed38f215055371b79344e1dbdcd0",
+    "size": 13654
+  }
+}
