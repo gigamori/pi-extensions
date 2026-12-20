@@ -1,6 +1,6 @@
 # pi-extensions
 
-Monorepo of pi coding agent extensions for [`@mariozechner/pi-coding-agent`](https://github.com/earendil-works/pi). Packages are **host-neutral** — they import no host API; the host (CLI pi, [pi-studio](https://github.com/gigamori/pi-studio), or any other pi SDK consumer) supplies UI delegates and OS-bound callbacks, through a factory where one is exported or otherwise via the `ctx` passed to the extension.
+Monorepo of pi coding agent extensions for [`@earendil-works/pi-coding-agent`](https://github.com/earendil-works/pi). Packages are **host-neutral** — they import no host API; the host (CLI pi, [pi-studio](https://github.com/gigamori/pi-studio), or any other pi SDK consumer) supplies UI delegates and OS-bound callbacks, through a factory where one is exported or otherwise via the `ctx` passed to the extension.
 
 ## Packages
 
