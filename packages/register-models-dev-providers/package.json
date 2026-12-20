@@ -1,6 +1,6 @@
 {
 	"name": "@gigamori/pi-register-models-dev-providers",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"publishConfig": { "access": "public" },
 	"description": "Pi coding agent extension: registers the providers and chat models of models.dev (an allowlist of upstream providers) as native pi providers",
 	"type": "module",
