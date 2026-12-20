@@ -33,7 +33,11 @@ export function writeJsonAtomic(path: string, value: unknown): string | undefine
 		renameSync(temporary, path);
 		return undefined;
 	} catch (error) {
-		rmSync(temporary, { force: true });
+		try {
+			rmSync(temporary, { force: true });
+		} catch {
+			// Best-effort: the write error returned below is the one to report.
+		}
 		return error instanceof Error ? error.message : String(error);
 	}
 }
