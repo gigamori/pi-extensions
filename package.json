@@ -8,7 +8,8 @@
     "build": "pnpm -r --if-present run build",
     "test": "pnpm run check:test-comments && pnpm -r --if-present run test",
     "check:test-comments": "node scripts/check-test-comments.cjs",
-    "check": "biome check --write --error-on-warnings . && tsgo --noEmit"
+    "check": "biome check --write --error-on-warnings . && tsgo --noEmit",
+    "check:ci": "biome check --error-on-warnings . && tsgo --noEmit"
   },
   "engines": { "node": ">=20.6.0" },
   "license": "MIT",

@@ -1,0 +1,122 @@
+name: npm-publish
+
+# Publishes one package per tag: pi-<name>@<version>, e.g. pi-shell-timeout@0.1.1.
+# The registry-side trusted publisher setting names this file, so do not rename it.
+
+on:
+  push:
+    tags:
+      - "pi-*@*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      dir: ${{ steps.tag.outputs.dir }}
+      name: ${{ steps.tag.outputs.name }}
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve the tag to a package
+        id: tag
+        run: node scripts/ci/resolve-tag.mjs
+
+      - name: Require the tagged commit to be on main
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install uv (used by the llm-wiki package)
+        run: pipx install uv
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm run build
+
+      - run: pnpm run check:ci
+
+      - run: pnpm run test
+
+      - name: Require that this version is not on the registry yet
+        env:
+          PKG: ${{ steps.tag.outputs.name }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          if npm view "$PKG@$VERSION" version >/dev/null 2>&1; then
+            echo "$PKG@$VERSION is already published"
+            exit 1
+          fi
+
+      - name: Pack the package
+        env:
+          DIR: ${{ steps.tag.outputs.dir }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          pnpm --dir "$DIR" pack --pack-destination "$RUNNER_TEMP/out"
+          ls -l "$RUNNER_TEMP/out"
+
+      - name: Check the packed tarball as a consumer would install it
+        env:
+          PKG: ${{ steps.tag.outputs.name }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -- "$RUNNER_TEMP"/out/*.tgz
+          [ "$#" -eq 1 ] || { echo "expected exactly one tarball"; exit 1; }
+          node scripts/ci/check-packed.mjs "$1" "$PKG" "$VERSION"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tarball
+          path: ${{ runner.temp }}/out/*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tarball
+          path: tarball
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Require an npm that supports trusted publishing (11.5.1 or later)
+        run: |
+          required=11.5.1
+          current=$(npm --version)
+          echo "npm $current"
+          [ "$(printf '%s\n%s\n' "$required" "$current" | sort -V | head -n 1)" = "$required" ]
+
+      - name: Publish
+        run: |
+          set -- tarball/*.tgz
+          [ "$#" -eq 1 ] || { echo "expected exactly one tarball"; exit 1; }
+          npm publish "$1" --access public --provenance
