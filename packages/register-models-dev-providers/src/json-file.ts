@@ -5,13 +5,17 @@ import { dirname } from "node:path";
 
 export type JsonRead = { kind: "missing" } | { kind: "ok"; value: unknown } | { kind: "invalid"; reason: string };
 
-/** Reads and parses a file; a file that is not there is `missing`, not an error. */
+/**
+ * Reads and parses a file; a file that is not there is `missing`, not an error. A path
+ * below something that is not a directory (ENOTDIR on Linux and macOS) is not there either.
+ */
 export function readJsonFile(path: string): JsonRead {
 	let text: string;
 	try {
 		text = readFileSync(path, "utf8");
 	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code === "ENOENT") return { kind: "missing" };
+		const code = (error as NodeJS.ErrnoException).code;
+		if (code === "ENOENT" || code === "ENOTDIR") return { kind: "missing" };
 		return { kind: "invalid", reason: error instanceof Error ? error.message : String(error) };
 	}
 	try {
