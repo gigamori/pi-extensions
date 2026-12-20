@@ -119,4 +119,4 @@ jobs:
         run: |
           set -- tarball/*.tgz
           [ "$#" -eq 1 ] || { echo "expected exactly one tarball"; exit 1; }
-          npm publish "$1" --access public --provenance
+          npm publish "./$1" --access public --provenance
