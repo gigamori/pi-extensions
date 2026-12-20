@@ -4,7 +4,13 @@
 
 ## インストール
 
-pi CLI ではビルド済みのパッケージルートをロードします:
+npm から入れます:
+
+```sh
+pi install npm:@gigamori/pi-model-prompts
+```
+
+チェックアウトからは、ビルド済みのパッケージルートを pi CLI にロードします:
 
 ```sh
 pi -e /path/to/pi-extensions/packages/model-prompts        # パッケージルート（package.json のある場所）

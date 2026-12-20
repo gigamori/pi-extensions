@@ -4,7 +4,13 @@ Decision-model extension for [`@earendil-works/pi-coding-agent`](https://github.
 
 ## Install
 
-Load the built package root in the pi CLI:
+Install from npm:
+
+```sh
+pi install npm:@gigamori/pi-decision-models
+```
+
+Or, from a checkout, load the built package root in the pi CLI:
 
 ```sh
 pi -e /path/to/pi-extensions/packages/decision-models        # package root (has package.json)

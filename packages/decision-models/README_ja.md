@@ -4,7 +4,13 @@
 
 ## インストール
 
-build したパッケージのルートを pi CLI に読み込ませます。
+npm から入れます:
+
+```sh
+pi install npm:@gigamori/pi-decision-models
+```
+
+チェックアウトからは、build したパッケージのルートを pi CLI に読み込ませます。
 
 ```sh
 pi -e /path/to/pi-extensions/packages/decision-models        # package.json のあるパッケージのルート

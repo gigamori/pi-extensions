@@ -43,6 +43,12 @@ The full `NEVER` / `DO` rules for each mode are bundled in `dist/default-modes.y
 
 ## Installation
 
+From npm:
+
+```bash
+pi install npm:@gigamori/pi-role-mode
+```
+
 Inside this monorepo:
 
 ```bash

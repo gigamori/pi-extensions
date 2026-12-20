@@ -6,7 +6,13 @@ pi の内蔵 provider を置き換えたり補正したりはしません。モ�
 
 ## インストール
 
-ビルド済みの package root を pi CLI で読み込みます。
+npm から入れます:
+
+```sh
+pi install npm:@gigamori/pi-register-models-dev-providers
+```
+
+チェックアウトからは、ビルド済みの package root を pi CLI で読み込みます。
 
 ```sh
 pi -e /path/to/pi-extensions/packages/register-models-dev-providers        # package root（package.json のある場所）

@@ -4,7 +4,13 @@ Model-specific system prompt extension for [`@earendil-works/pi-coding-agent`](h
 
 ## Install
 
-Load the built package root in the pi CLI:
+Install from npm:
+
+```sh
+pi install npm:@gigamori/pi-model-prompts
+```
+
+Or, from a checkout, load the built package root in the pi CLI:
 
 ```sh
 pi -e /path/to/pi-extensions/packages/model-prompts        # package root (has package.json)

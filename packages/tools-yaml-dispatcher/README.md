@@ -74,6 +74,14 @@ Two entry points:
 
 ## Install
 
+From npm:
+
+```bash
+pi install npm:@gigamori/pi-tools-yaml-dispatcher
+```
+
+From a checkout:
+
 ```bash
 cd /path/to/pi-extensions/packages/tools-yaml-dispatcher
 pnpm install

@@ -6,7 +6,13 @@ It does not replace or patch pi's built-in providers, and it ships no model data
 
 ## Install
 
-Load the built package root in the pi CLI:
+Install from npm:
+
+```sh
+pi install npm:@gigamori/pi-register-models-dev-providers
+```
+
+Or, from a checkout, load the built package root in the pi CLI:
 
 ```sh
 pi -e /path/to/pi-extensions/packages/register-models-dev-providers        # package root (has package.json)

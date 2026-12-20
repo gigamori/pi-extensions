@@ -4,7 +4,13 @@
 
 ## インストール
 
-pi CLI ではビルド済みのパッケージルートをロードします:
+npm から入れます:
+
+```sh
+pi install npm:@gigamori/pi-shell-timeout
+```
+
+チェックアウトからは、ビルド済みのパッケージルートを pi CLI にロードします:
 
 ```sh
 pi -e /path/to/pi-extensions/packages/shell-timeout        # パッケージルート（package.json のある場所）

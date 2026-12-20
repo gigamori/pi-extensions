@@ -6,14 +6,10 @@ Active-driven LLM todo list extension for [`@earendil-works/pi-coding-agent`](ht
 
 ## Install
 
-This package is currently unpublished; consume it as a workspace `file:` dependency:
+This package is a library (its `package.json` has no `pi` field), so it is not installed with `pi install`. Add it to a host or another package as a dependency:
 
-```json
-{
-  "dependencies": {
-    "@gigamori/pi-todolist": "file:../pi-extensions/packages/todolist"
-  }
-}
+```sh
+npm install @gigamori/pi-todolist
 ```
 
 `peerDependencies`:

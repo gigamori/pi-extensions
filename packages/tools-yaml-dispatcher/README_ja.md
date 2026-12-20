@@ -74,6 +74,14 @@ export は `process.cwd()` を使う（`pi` CLI の従来挙動そのまま）�
 
 ## インストール
 
+npm から入れます:
+
+```bash
+pi install npm:@gigamori/pi-tools-yaml-dispatcher
+```
+
+チェックアウトからは:
+
 ```bash
 cd /path/to/pi-extensions/packages/tools-yaml-dispatcher
 pnpm install
