@@ -414,7 +414,7 @@ async function testAppliedThinkingScenarios() {
 // thinking: disabled, settings.alwaysThinkingEnabled: false, and both together are all discarded.
 // Aliases come from C, because the alias set is account-dependent.
 // MIRRORS thinking-locked.ts THINKING_LOCKED_MODEL_IDS (kept in sync manually, like the converter above).
-const THINKING_LOCKED_NEEDLES = ["fable", "opus-5-5", "sonnet-5-5", "haiku-5-5"];
+const THINKING_LOCKED_NEEDLES = ["fable", "opus-5-5", "opus-5-6", "sonnet-5-5", "haiku-5-5"];
 
 function thinkingLockedAliases(models) {
   if (!models) return [];
