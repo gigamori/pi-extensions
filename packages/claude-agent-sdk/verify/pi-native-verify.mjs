@@ -459,14 +459,20 @@ const VERIFY_PROVIDER_ENTRYPOINT = "my-ps10";
 // The base env of every arm drops CLAUDE_CODE_PROMPT_CACHE_TTL and FORCE_PROMPT_CACHING_5M, so a
 // value in the caller's shell cannot change which TTL an arm observes; an arm that needs either
 // variable in its parent env adds it back explicitly (parentTtlEnv, parentForce5m).
-// Every arm points ANTHROPIC_BASE_URL (through options.env) at a 127.0.0.1 server answering 400,
-// so no request reaches the API. Only request bodies are printed; headers carry the auth token and stay in
-// memory, where captureRun compares them to fold a re-sent request.
+// Every arm points ANTHROPIC_BASE_URL (through options.env) at a 127.0.0.1 server, so no request reaches the API.
+// The server answers POST /v1/messages with 200 and a minimal SSE reply (a JSON title for the session-naming
+// request) and every other path with 400. A 400 on /v1/messages made the CLI re-send the request in shapes that
+// change with the CLI version (CLI 2.1.352 and 2.1.354: a byte-identical copy, a copy without thinking.display and
+// context_management, and a copy with the messages rebuilt), and a rule that folds them has to chase each shape.
+// With 200 the CLI sends the request once, nothing is folded, and an extra request is a failed count check.
+// Only request bodies are printed; headers carry the auth token and are not kept.
 // Each check is recorded through check(); a control arm is recorded as a check that passes only
 // when the control shows the failure it is meant to catch, and a precondition as a check that passes only
 // when the comparison it guards can tell what its label claims.
 const G_CWD = join(__dirname, "..");
 const G_TITLE = "session:verify-g";
+// The reply to the session-naming request: its output_config.format is a json_schema for {"title": string}.
+const G_TITLE_REPLY = JSON.stringify({ title: "Verify g session" });
 // With no title, a trivial prompt ("Say OK", 6 chars) drew no session-naming request while a 74-char sentence
 // drew one (observed 2026-10-07, SDK 0.3.286, streaming input, model haiku, 127.0.0.1 fake server). A short
 // prompt would make the no-title control pass vacuously, so G uses the sentence below.
@@ -525,8 +531,16 @@ async function captureRun({ systemPrompt, prompt = G_PROMPT, title, persistSessi
     const chunks = [];
     req.on("data", (c) => chunks.push(c));
     req.on("end", () => {
-      const bodyBytes = Buffer.concat(chunks);
-      requests.push({ method: req.method, path: req.url ?? "", body: bodyBytes.toString("utf-8"), bodyBytes, headers: req.headers });
+      const body = Buffer.concat(chunks).toString("utf-8");
+      requests.push({ method: req.method, path: req.url ?? "", body });
+      if (req.method === "POST" && (req.url ?? "").split("?")[0] === "/v1/messages") {
+        let json = null;
+        try { json = JSON.parse(body); } catch { /* answered as a main request */ }
+        const titleRequest = JSON.stringify(json?.system ?? "").includes(TITLE_REQUEST_MARKER);
+        res.writeHead(200, { "content-type": "text/event-stream" });
+        res.end(sseReply(json?.model ?? "unknown", { input: 0, read: 0, write: 0 }, titleRequest ? G_TITLE_REPLY : "OK"));
+        return;
+      }
       res.writeHead(400, { "content-type": "application/json" });
       res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "capture-stop" } }));
     });
@@ -553,65 +567,32 @@ async function captureRun({ systemPrompt, prompt = G_PROMPT, title, persistSessi
   const watchdog = setTimeout(() => { try { q.close(); } catch { /* ignore */ } }, G_MAX_WAIT_MS * 2);
   // The init message carries the CLI's session id, which the CLI also writes into the body (withSessionIdReplaced).
   let sessionId;
+  let resultSubtype;
+  let streamError;
   try {
     for await (const message of q) {
       if (sessionId === undefined && message?.type === "system" && message.subtype === "init" && typeof message.session_id === "string") sessionId = message.session_id;
+      if (message?.type === "result") resultSubtype = message.subtype;
     }
-  } catch { /* expected 400 */ }
+  } catch (err) { streamError = String(err?.message ?? err); }
   clearTimeout(watchdog);
   await waitIdle(requests);
   try { q.close(); } catch { /* ignore */ }
   server.close();
   server.closeAllConnections?.();
-  const posts = requests
+  // Every POST /v1/messages is kept as a request of its own: a second request of either kind is a failed count check.
+  const messages = requests
     .filter((r) => r.method === "POST" && r.path.split("?")[0] === "/v1/messages")
     .map((r) => {
-      try { return { json: JSON.parse(r.body), bodyBytes: r.bodyBytes, headers: r.headers }; } catch { return { json: null, bodyBytes: r.bodyBytes, headers: r.headers }; }
+      try { return { json: JSON.parse(r.body) }; } catch { return { json: null }; }
     });
   const isTitle = (m) => JSON.stringify(m.json?.system ?? "").includes(TITLE_REQUEST_MARKER);
-  // The fake server answers 400 on purpose, and the CLI re-sends the request. Two kinds of re-send are
-  // folded into the request they repeat, at most one of each kind per request:
-  //   display: since CLI 2.1.295, a main request copy that differs only in thinking.display (the "updates"
-  //            display and its beta header are dropped);
-  //   beta:    since CLI 2.1.318, a copy whose body is byte-identical and whose only different header is
-  //            anthropic-beta (the first request alone carries thinking-token-count-2026-05-13; observed
-  //            2026-11-06 on 3 of 3 captures of the main request, where the copy sits between the first request
-  //            and the display copy, and on 2 of 2 captures of the session-naming (title) request). The beta fold
-  //            applies to a main request and to a title request alike, each against its own kind only.
-  // A second re-send of a kind, or a duplicate that differs anywhere else (another header, a byte of the body)
-  // or not at all, stays visible as a request of its own.
-  const headerNamesDiffering = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((n) => a[n] !== b[n]).sort();
-  const betaOnlyResend = (f, m) => f.bodyBytes.equals(m.bodyBytes) && headerNamesDiffering(f.headers, m.headers).join() === "anthropic-beta";
-  const messages = [];
-  const foldedDisplay = new Set();
-  const foldedBeta = new Set();
-  let retriesDisplay = 0;
-  let retriesBeta = 0;
-  let retriesTitleBeta = 0;
-  for (const m of posts) {
-    const mIsTitle = isTitle(m);
-    const originals = !m.json ? [] : messages.filter((f) => f.json && isTitle(f) === mIsTitle);
-    const betaOf = originals.find((f) => !foldedBeta.has(f) && betaOnlyResend(f, m));
-    if (betaOf) {
-      foldedBeta.add(betaOf);
-      if (mIsTitle) retriesTitleBeta += 1;
-      else retriesBeta += 1;
-      continue;
-    }
-    const displayOf = mIsTitle ? undefined : originals.find((f) => !foldedDisplay.has(f) && diffPaths(f.json, m.json).join() === "$.thinking.display");
-    if (displayOf) {
-      foldedDisplay.add(displayOf);
-      retriesDisplay += 1;
-    } else messages.push(m);
-  }
   return {
     requestLines: requests.map((r) => `${r.method} ${r.path.split("?")[0]}`),
     sessionId,
+    resultSubtype,
+    streamError,
     messages,
-    retries: retriesDisplay + retriesBeta,
-    retriesDisplay,
-    retriesBeta,
-    retriesTitleBeta,
     titleRequests: messages.filter(isTitle),
     mainRequests: messages.filter((m) => !isTitle(m)),
   };
@@ -802,9 +783,11 @@ async function testPromptCacheWire() {
   console.log(`  untitled requests: ${JSON.stringify(untitled.requestLines)}`);
   console.log(`  titled2  requests: ${JSON.stringify(titled2.requestLines)}`);
   console.log(`  session ids (from each arm's init message): titled=${titled.sessionId ?? "(none)"} untitled=${untitled.sessionId ?? "(none)"} mutated=${mutated.sessionId ?? "(none)"} titled2=${titled2.sessionId ?? "(none)"}`);
-  console.log(`  main-request retries folded (differ only in thinking.display, or byte-identical body with only anthropic-beta different): titled=${titled.retries} untitled=${untitled.retries} mutated=${mutated.retries}`);
-  console.log(`    of which thinking.display only: titled=${titled.retriesDisplay} untitled=${untitled.retriesDisplay} mutated=${mutated.retriesDisplay}; anthropic-beta only: titled=${titled.retriesBeta} untitled=${untitled.retriesBeta} mutated=${mutated.retriesBeta}`);
-  console.log(`  session-naming (title) request re-sends folded (byte-identical body, only anthropic-beta different): titled=${titled.retriesTitleBeta} untitled=${untitled.retriesTitleBeta} mutated=${mutated.retriesTitleBeta}`);
+  const postCounts = (arms) => arms.map(([name, run]) => `${name}=${run.messages.length}`).join(" ");
+  const armEnd = (run) => run.resultSubtype ?? (run.streamError ? `threw: ${run.streamError}` : "(none)");
+  const gArms = [["titled", titled], ["untitled", untitled], ["mutated", mutated], ["titled2", titled2]];
+  console.log(`  POST /v1/messages per arm (the server answers 200; every request counts, none is folded): ${postCounts(gArms)}`);
+  console.log(`  result subtype of each arm's stream (a record, not a verdict): ${gArms.map(([name, run]) => `${name}=${armEnd(run)}`).join(" ")}`);
 
   check("title given: exactly one /v1/messages request", titled.messages.length === 1, `got ${titled.messages.length}`);
   check("title given: no session-naming request", titled.titleRequests.length === 0, `got ${titled.titleRequests.length}`);
@@ -1112,13 +1095,13 @@ function simulateUsage(body, store, skew = 0, { tailEntry = false, tailRead = fa
   return { input: tokens + tailTokens - cachedUpTo, read, write: cachedUpTo - read };
 }
 
-function sseReply(model, usage) {
+function sseReply(model, usage, text = "OK") {
   const event = (name, data) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`;
   return (
     event("message_start", { type: "message_start", message: { id: "msg_fake", type: "message", role: "assistant", model, content: [], stop_reason: null, stop_sequence: null,
       usage: { input_tokens: usage.input, cache_creation_input_tokens: usage.write, cache_read_input_tokens: usage.read, output_tokens: 1 } } }) +
     event("content_block_start", { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }) +
-    event("content_block_delta", { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "OK" } }) +
+    event("content_block_delta", { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } }) +
     event("content_block_stop", { type: "content_block_stop", index: 0 }) +
     event("message_delta", { type: "message_delta", delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 2 } }) +
     event("message_stop", { type: "message_stop" })

@@ -578,14 +578,14 @@ session key (`session:<id>`), or `pi` when the call has no session id or is one 
 (fake server: one `/v1/messages` instead of two, with a no-title control on
 `haiku`; the request was also absent on `claude-sonnet-4-6` and `claude-sonnet-5-5` in section H; the
 main request is otherwise identical apart from `metadata.user_id` and, in some runs, an optional
-`<total_tokens>` line, below). The fake server's 400 also draws re-sends from the CLI: the main request is
-sent three times (the original, a copy with a byte-identical body whose only different header is
-`anthropic-beta`, then a copy that differs only in `thinking.display` and a beta header), and the naming
-request, when there is one, twice (the original and a byte-identical copy that differs only in
-`anthropic-beta`). Verify section G folds each copy into the request it repeats, at most one of each kind
-per request, and logs the count; it folds one copy of each kind per main request and one naming copy in
-the no-title arm. These re-sends were seen against the fake server's 400; whether the CLI re-sends them
-when the API answers 200 was not observed. The naming request's billed size was
+`<total_tokens>` line, below). Verify section G answers `/v1/messages` with 200 and a minimal SSE reply (a
+JSON title for the naming request), so the CLI sends each request once and G counts every request without
+folding any. An answer of 400 draws re-sends from the CLI whose shape changes with the version: on CLI
+2.1.352 and 2.1.354 the main request came four times (a byte-identical copy, a copy without
+`thinking.display` and `context_management`, and a copy with the messages rebuilt), which the earlier fold
+rules (a copy differing only in `anthropic-beta`, or only in `thinking.display`) no longer matched, so G
+does not use 400. With 200, both CLIs sent one request in the titled arm and two (main and naming) in the
+no-title arm; the 200 case was observed on those two versions only. The naming request's billed size was
 not measured, so no saving is claimed. pi's usage figures do not change either way, since they come from
 the main request's stream events.
 
