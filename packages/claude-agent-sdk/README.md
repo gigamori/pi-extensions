@@ -580,12 +580,10 @@ session key (`session:<id>`), or `pi` when the call has no session id or is one 
 main request is otherwise identical apart from `metadata.user_id` and, in some runs, an optional
 `<total_tokens>` line, below). Verify section G answers `/v1/messages` with 200 and a minimal SSE reply (a
 JSON title for the naming request), so the CLI sends each request once and G counts every request without
-folding any. An answer of 400 draws re-sends from the CLI whose shape changes with the version: on CLI
-2.1.352 and 2.1.354 the main request came four times (a byte-identical copy, a copy without
-`thinking.display` and `context_management`, and a copy with the messages rebuilt), which the earlier fold
-rules (a copy differing only in `anthropic-beta`, or only in `thinking.display`) no longer matched, so G
-does not use 400. With 200, both CLIs sent one request in the titled arm and two (main and naming) in the
-no-title arm; the 200 case was observed on those two versions only. The naming request's billed size was
+folding any. An answer of 400 draws re-sends from the CLI whose shape changes with the version (a
+byte-identical copy, a copy without `thinking.display` and `context_management`, a copy with the messages
+rebuilt), and a rule that folds them has to follow each change, so G does not use 400. With 200 the titled
+arm sends one request and the no-title arm two (main and naming). The naming request's billed size was
 not measured, so no saving is claimed. pi's usage figures do not change either way, since they come from
 the main request's stream events.
 
