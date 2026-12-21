@@ -388,12 +388,16 @@ value is the CLI's own default, not a `~/.claude/settings.json` `effortLevel` �
 `thinking: {"type":"disabled"}`, `settings: {alwaysThinkingEnabled: false}`, and both together each produce
 an identical request in which `thinking: {"type":"adaptive","display":"updates"}` takes the place of the
 disabled setting and an `output_config.effort` is substituted — no error is raised. Section F sends all
-three settings to `default`, `opus`, `sonnet`, `haiku`, `fable` (resolving to `claude-fable-5-2`),
-`claude-fable-5-1` and `claude-fable-5`; the substituted effort is `medium` on `default`, `opus`, `sonnet`,
-`haiku` and `fable`, and `high` on `claude-fable-5-1` and `claude-fable-5`. Either way thinking stays on, and
+three settings to every alias or id in `supportedModels()` that `THINKING_LOCKED_MODEL_IDS` matches, which
+depends on the account (here `default`, `fable` (resolving to `claude-fable-5-2`), `haiku`,
+`claude-opus-5-5`, `claude-sonnet-5-5`, `claude-fable-5-1` and `claude-fable-5`); the substituted effort is
+`medium` on `default`, `fable`, `haiku`, `claude-opus-5-5` and `claude-sonnet-5-5`, and `high` on
+`claude-fable-5-1` and `claude-fable-5`. Either way thinking stays on, and
 `thinking: {"type":"enabled",...}` on `haiku` (`claude-haiku-5-5`) is replaced the same way (section E).
-That is the case for the Fable models, for `claude-opus-5-5` and `claude-sonnet-5-5` (what `default` /
-`opus` and `sonnet` resolve to) and for `claude-haiku-5-5` (what `haiku` resolves to). `claude-opus-5`,
+That is the case for the Fable models, for `claude-opus-5-5`, `claude-opus-5-6` and `claude-sonnet-5-5`, and
+for `claude-haiku-5-5` (what `haiku` resolves to); `claude-opus-5-6` is the model that the requests of a
+`default` call carried (sections E and F), and `opus` resolves to it. `claude-sonnet-5-6`, which `sonnet`
+resolves to here and which the list does not match, was not checked. `claude-opus-5`,
 `claude-sonnet-5`, the 4.x Opus/Sonnet models and `claude-haiku-4-5` keep `thinking: {"type":"disabled"}`
 on the wire (checked with `thinking` disabled only, by a one-off per-alias capture outside
 `verify/pi-native-verify.mjs`). Such models are listed by id in `THINKING_LOCKED_MODEL_IDS` (`thinking-locked.ts`)
@@ -403,13 +407,14 @@ this, so the list is maintained by hand (pi's own model catalog encodes the same
 way).
 
 Model capabilities observed in this environment (subscription auth). The alias set depends on your
-account and moves as models ship; here `default` and `opus` resolve to `claude-opus-5-5`, `sonnet` to
-`claude-sonnet-5-5`, `fable` to `claude-fable-5-2` (`claude-fable-5-1` is also listed as an alias of its
-own) and `haiku` to `claude-haiku-5-5`:
+account and moves as models ship; here `default` resolves to `claude-opus-5-5` in `supportedModels()` (the
+requests of a `default` call carried `claude-opus-5-6`; why the two differ was not checked), `opus` to
+`claude-opus-5-6`, `sonnet` to `claude-sonnet-5-6`, `fable` to `claude-fable-5-2` (`claude-fable-5-1` is also
+listed as an alias of its own) and `haiku` to `claude-haiku-5-5`:
 
 | model | `supportedEffortLevels` | adaptive |
 |---|---|---|
-| `default`, `opus`, `sonnet`, `fable`, `haiku`, `claude-fable-5-1`, `claude-fable-5`, `claude-sonnet-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7` | `low` `medium` `high` `xhigh` `max` | yes |
+| `default`, `opus`, `sonnet`, `fable`, `haiku`, `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-fable-5-1`, `claude-fable-5`, `claude-sonnet-5`, `claude-opus-5`, `claude-opus-4-8`, `claude-opus-4-7` | `low` `medium` `high` `xhigh` `max` | yes |
 | `claude-opus-4-6`, `claude-sonnet-4-6` | `low` `medium` `high` `max` | yes |
 | `claude-haiku-4-5-20251001` | — (none) | no |
 

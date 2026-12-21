@@ -9,6 +9,7 @@ import { THINKING_LOCKED_MODEL_IDS, isThinkingLockedModel } from "../thinking-lo
 const OBSERVED: { value: string; resolvedModel: string; stripped: boolean }[] = [
 	{ value: "default", resolvedModel: "claude-opus-5-5", stripped: true },
 	{ value: "opus", resolvedModel: "claude-opus-5-5", stripped: true },
+	{ value: "opus", resolvedModel: "claude-opus-5-6", stripped: true },
 	{ value: "sonnet", resolvedModel: "claude-sonnet-5-5", stripped: true },
 	{ value: "claude-fable-5-1", resolvedModel: "claude-fable-5-1", stripped: true },
 	{ value: "claude-fable-5", resolvedModel: "claude-fable-5", stripped: true },
@@ -52,6 +53,6 @@ describe("isThinkingLockedModel", () => {
 
 describe("THINKING_LOCKED_MODEL_IDS", () => {
 	it("lists exactly the model families observed to strip thinking", () => {
-		expect([...THINKING_LOCKED_MODEL_IDS].sort()).toEqual(["fable", "haiku-5-5", "opus-5-5", "sonnet-5-5"]);
+		expect([...THINKING_LOCKED_MODEL_IDS].sort()).toEqual(["fable", "haiku-5-5", "opus-5-5", "opus-5-6", "sonnet-5-5"]);
 	});
 });

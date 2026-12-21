@@ -110,7 +110,7 @@ consumers, and `@gigamori/pi-role-mode` before `@gigamori/pi-btw`.
 | Root direct Anthropic SDK development anchor | exact `0.129.0` |
 | Root pi-agent-core development anchor | `^1.10.0` (resolved from the npm registry) |
 | Standalone TypeBox development / peer in claude-agent-sdk, decision-models, llm-wiki, subagent, taskflow, todolist | exact `1.3.27` / exact `1.3.27` |
-| Claude Agent SDK | exact `0.3.352` |
+| Claude Agent SDK | exact `0.3.354` |
 
 Peer ranges are declarations, not proof of a shared installed graph or compatibility
 with every future 1.x version. Verify resolved versions/realpaths and run the relevant
