@@ -2,6 +2,11 @@
   "name": "@gigamori/pi-claude-agent-sdk",
   "version": "0.1.1",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gigamori/pi-extensions.git",
+    "directory": "packages/claude-agent-sdk"
+  },
   "publishConfig": { "access": "public" },
   "keywords": [
     "pi-package"
