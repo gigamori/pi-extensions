@@ -283,6 +283,56 @@ Three environment variables switch request-path behaviour; none is a `config.jso
   closes the process, after which the CLI sends one more request. Any other value is ignored. It is
   read on every call. See [Flattened path](#flattened-path).
 
+## Loading the SDK from a host (`claudeAgentSdk`)
+
+The package does not import `@anthropic-ai/claude-agent-sdk` when it loads. Without a host's help it
+imports the SDK, a dependency of this package, from its own location when the first request or the
+model refresh needs it: a pi CLI install behaves as before, and the package loads even when that
+import fails (a request, and the refresh, then fail and report why).
+
+A host that does not ship the SDK with the package, or that fetches it itself, passes where to load it
+from:
+
+```ts
+import { createPiClaudeAgentExtension, type ClaudeAgentSdkSource } from "@gigamori/pi-claude-agent-sdk";
+
+const claudeAgentSdk: ClaudeAgentSdkSource = {
+	version: "0.3.354",
+	async load(options) {
+		// resolve with the SDK module and the directory of its package.json; options?.wait asks
+		// to wait for a download in progress
+		return { sdk, packageDir };
+	},
+};
+const factory = createPiClaudeAgentExtension({ claudeAgentSdk });
+```
+
+- `version` is read before the SDK is loaded. It keys the models cache (the cache records the SDK version
+  that wrote it), so the bootstrap registration below does not need the SDK.
+- `sdk` needs `query` and `createSdkMcpServer`. `packageDir` is where the SDK's platform binary package is
+  looked up (`node_modules/@anthropic-ai/claude-agent-sdk-<platform>-<arch>`), before a `claude` on `PATH`.
+  `CLAUDE_CODE_EXECUTABLE` still wins over both.
+- When the SDK is not there yet, `load` rejects with an `Error` whose `code` is
+  `"CLAUDE_AGENT_SDK_UNAVAILABLE"`; its message is what the user sees. Any other rejection is a load
+  failure.
+- Until the SDK is loaded, the provider registers the models cache of `version`, or the built-in
+  fallback list when there is none, as it does before any refresh.
+- The model refresh calls `load({ wait: true })`. When that rejects as unavailable, the refresh is not
+  counted as started and runs again at the next registration (`/reload`).
+- A request calls `load()` without `wait` and never waits for a download: it ends at once with
+  `stopReason: "error"` and the message of the rejection. A Web tool call ends as a failed result
+  (`failure: "sdk-error"`) with the same message.
+- `onProviderError` is not called for an unavailable SDK, since the host that reports it has told the
+  user already. A rejection of another kind, and a failed import without a source, are reported as a
+  `models-fetch` or `stream` error like any other failure.
+- A load that succeeded is kept until the next `createPiClaudeAgentExtension({ claudeAgentSdk })` with
+  another source. A rejected load is not kept: the next call asks the source again.
+
+A host that wants to know which `claude` the provider will start (for example to read its version) calls
+`resolveClaudeCodeExecutable(packageDir)` with the `packageDir` it gave. It returns the same path the
+provider passes to the SDK, and throws when there is neither a platform binary package nor a `claude`
+on `PATH`.
+
 ## Cache files
 
 Two files are written directly under `<agentDir>` (not under `extensions/`). Both are caches:

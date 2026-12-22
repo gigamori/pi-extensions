@@ -1,7 +1,10 @@
 import { appendAssistantMessageDiagnostic, calculateCost, createAssistantMessageEventStream, getCurrentSystemPrompt, getCurrentTools, normalizeContext, type AssistantMessage, type AssistantMessageEventStream, type TranscriptContext, type ImageContent, type JsonObject, type Message, type Model, type SimpleStreamOptions, type ThinkingBudgets, type ThinkingLevelMap, type Tool, type ToolCall, type ToolResultMessage, type UserMessage } from "@earendil-works/pi-ai";
 import * as piAi from "@earendil-works/pi-ai";
 import { CONFIG_DIR_NAME, getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { createSdkMcpServer, query, type EffortLevel, type ModelInfo, type SDKMessage, type SDKUserMessage, type SettingSource, type ThinkingConfig } from "@anthropic-ai/claude-agent-sdk";
+// Types only: the SDK's values come from ensureSdk() (a host's source, or a dynamic import), so this module
+// loads even when the SDK is not there yet. `typeof query` and `typeof createSdkMcpServer` stay usable as types.
+import type * as ClaudeAgentSdkModule from "@anthropic-ai/claude-agent-sdk";
+import type { createSdkMcpServer, query, EffortLevel, ModelInfo, SDKMessage, SDKUserMessage, SettingSource, ThinkingConfig } from "@anthropic-ai/claude-agent-sdk";
 import type { Base64ImageSource, ContentBlockParam, MessageParam } from "@anthropic-ai/sdk/resources";
 import { z } from "zod";
 import { createHash } from "crypto";
@@ -53,8 +56,34 @@ function claudeChildEnv(entrypoint: string | undefined): Record<string, string |
 // e.g. this package loaded into a child session, can refresh again at its own startup.
 // Whether /reload re-evaluates this module and re-runs the refresh is not verified.
 type ProviderErrorInfo = { phase: "models-fetch" | "stream"; message: string };
+
+/** The part of the SDK this provider calls. */
+export type ClaudeAgentSdk = Pick<typeof ClaudeAgentSdkModule, "query" | "createSdkMcpServer">;
+
+/** Where a host provides the SDK from, instead of this package's own `import` of it. */
+export type ClaudeAgentSdkSource = {
+	/**
+	 * The SDK version the host reads (its pin). It is read before the SDK is loaded: it keys the models cache, so
+	 * the bootstrap registration does not need the SDK.
+	 */
+	readonly version: string;
+	/**
+	 * Loads the SDK. Resolves with the module and the directory of its package.json. When the SDK cannot be
+	 * used, rejects with an Error whose `code` is "CLAUDE_AGENT_SDK_UNAVAILABLE"; its message is what the user
+	 * sees, and the provider does not call onProviderError for it (the host has told the user already).
+	 * With `wait: true` it waits for a download in progress; without it, it rejects at once.
+	 */
+	load(options?: { wait?: boolean }): Promise<{ sdk: ClaudeAgentSdk; packageDir: string }>;
+};
+
 export type PiClaudeAgentOptions = {
 	onProviderError?: (info: ProviderErrorInfo) => void;
+	/**
+	 * Where to load the SDK from. Without it the provider imports the SDK itself, as a pi CLI install does.
+	 * With it, the SDK is not imported until a request or the model refresh needs it, and a host that has no SDK
+	 * yet still loads this package.
+	 */
+	claudeAgentSdk?: ClaudeAgentSdkSource;
 	/**
 	 * Consumer-owned receiver of the Web tools prepare protocol (web-tools.ts). The named factory
 	 * has no CLI registration route: without a prepare for a session it provides no Web tool.
@@ -82,6 +111,41 @@ export type HostProviderSettings = ProviderSettings & { webTools?: WebToolsMode 
 let providerErrorHandler: ((info: ProviderErrorInfo) => void) | undefined;
 let providerSettingsOverride: (() => HostProviderSettings) | undefined;
 let modelsRefreshStarted = false;
+
+// The SDK. A host's source (createPiClaudeAgentExtension({ claudeAgentSdk })) wins; without one the SDK is
+// imported from this package's own location. ensureSdk() is the only place that loads it; the code that runs
+// after a request or the model refresh has awaited it reads the loaded copy through sdkRuntime().
+const SDK_UNAVAILABLE_CODE = "CLAUDE_AGENT_SDK_UNAVAILABLE";
+let sdkSource: ClaudeAgentSdkSource | undefined;
+type LoadedSdk = { sdk: ClaudeAgentSdk; packageDir: string | undefined; source: ClaudeAgentSdkSource | undefined };
+let loadedSdk: LoadedSdk | undefined;
+
+function isSdkUnavailableError(error: unknown): boolean {
+	return error instanceof Error && (error as { code?: unknown }).code === SDK_UNAVAILABLE_CODE;
+}
+
+// A rejected load is not remembered: the next call asks the source again.
+async function ensureSdk(options?: { wait?: boolean }): Promise<ClaudeAgentSdk> {
+	const source = sdkSource;
+	if (loadedSdk && loadedSdk.source === source) return loadedSdk.sdk;
+	if (source) {
+		const loaded = await source.load(options);
+		loadedSdk = { sdk: loaded.sdk, packageDir: loaded.packageDir, source };
+		return loaded.sdk;
+	}
+	const module = await import("@anthropic-ai/claude-agent-sdk");
+	loadedSdk = { sdk: module, packageDir: undefined, source: undefined };
+	return module;
+}
+
+function sdkRuntime(): ClaudeAgentSdk {
+	if (!loadedSdk) throw new Error("pi-claude-agent-sdk: the Claude Agent SDK is not loaded yet.");
+	return loadedSdk.sdk;
+}
+
+function claudeCodeExecutable(): string {
+	return resolveClaudeCodeExecutable(loadedSdk?.packageDir);
+}
 
 // pi-native: every pi tool is exposed to Claude via one in-process MCP server.
 // Claude Code built-in tools are disabled (tools: []); pi executes tools itself.
@@ -544,6 +608,7 @@ let activePi: ExtensionAPI | undefined;
 let latestInfos: ModelInfo[] | undefined;
 
 function sdkVersionString(): string | undefined {
+	if (sdkSource) return sdkSource.version;
 	// The SDK's exports map blocks require("<pkg>/package.json") (verified 2026-08-02), so
 	// walk up from the resolved entry file instead.
 	try {
@@ -662,7 +727,7 @@ function updateModelSpec(
 // Lazily fetch the SDK's model list. supportedModels()/initializationResult() are control
 // requests that require streaming-input mode, so we open a never-yielding prompt stream and
 // close the query as soon as we have the list (or time out).
-async function fetchSupportedModels(): Promise<ModelInfo[] | undefined> {
+async function fetchSupportedModels(env: Record<string, string | undefined>): Promise<ModelInfo[] | undefined> {
 	let q: ReturnType<typeof query> | undefined;
 	const timeout = <T>(p: Promise<T>): Promise<T | undefined> =>
 		Promise.race([p, new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 15000))]);
@@ -670,7 +735,7 @@ async function fetchSupportedModels(): Promise<ModelInfo[] | undefined> {
 		const prompt: AsyncIterable<SDKUserMessage> = (async function* () {
 			await new Promise<void>(() => {});
 		})();
-		q = query({
+		q = sdkRuntime().query({
 			prompt,
 			options: {
 				model: "default",
@@ -678,10 +743,10 @@ async function fetchSupportedModels(): Promise<ModelInfo[] | undefined> {
 				permissionMode: "dontAsk",
 				includePartialMessages: false,
 				systemPrompt: "",
-				env: claudeChildEnv(loadProviderSettings().entrypoint),
+				env,
 				settingSources: [],
 				canUseTool: async () => ({ behavior: "deny", message: TOOL_EXECUTION_DENIED_MESSAGE }),
-				pathToClaudeCodeExecutable: resolveClaudeCodeExecutable(),
+				pathToClaudeCodeExecutable: claudeCodeExecutable(),
 				extraArgs: { "strict-mcp-config": null },
 			},
 		});
@@ -1627,7 +1692,7 @@ function buildCustomToolServers(
 				}),
 	}));
 
-	const server = createSdkMcpServer({
+	const server = sdkRuntime().createSdkMcpServer({
 		name: MCP_SERVER_NAME,
 		version: "1.0.0",
 		tools: mcpTools,
@@ -1826,8 +1891,12 @@ function applyThinking(
  * optional dep.  The SDK's auto-resolution has known bugs (#296, #6867),
  * so we bypass it and pass the path explicitly via
  * options.pathToClaudeCodeExecutable.
+ *
+ * `sdkPackageDir` is the directory of the SDK's package.json when a host loaded the SDK from
+ * somewhere (ClaudeAgentSdkSource.load); without it the location is this package's own SDK. A host
+ * also calls this to find the `claude` binary it should measure.
  */
-function resolveClaudeCodeExecutable(): string {
+export function resolveClaudeCodeExecutable(sdkPackageDir?: string): string {
 	if (process.env.CLAUDE_CODE_EXECUTABLE) {
 		return process.env.CLAUDE_CODE_EXECUTABLE;
 	}
@@ -1841,12 +1910,19 @@ function resolveClaudeCodeExecutable(): string {
 				`@anthropic-ai/claude-agent-sdk-linux-${process.arch}/claude${ext}`,
 			]
 			: [`@anthropic-ai/claude-agent-sdk-${process.platform}-${process.arch}/claude${ext}`];
-	const req = createRequire(import.meta.resolve("@anthropic-ai/claude-agent-sdk"));
-	for (const candidate of candidates) {
-		try {
-			return req.resolve(candidate);
-		} catch {
-			// try next candidate
+	let req: ReturnType<typeof createRequire> | undefined;
+	try {
+		req = createRequire(sdkPackageDir ? join(sdkPackageDir, "package.json") : import.meta.resolve("@anthropic-ai/claude-agent-sdk"));
+	} catch {
+		// no SDK location to resolve from: only the PATH lookup below remains
+	}
+	if (req) {
+		for (const candidate of candidates) {
+			try {
+				return req.resolve(candidate);
+			} catch {
+				// try next candidate
+			}
 		}
 	}
 	// Fallback: the SDK's platform binary package may be absent (e.g. when the SDK is bundled
@@ -2257,7 +2333,7 @@ function buildBaseQueryOptions(params: {
 		// CC transcript is persisted either.
 		title: sessionKey ?? "pi",
 		persistSession: false,
-		pathToClaudeCodeExecutable: resolveClaudeCodeExecutable(),
+		pathToClaudeCodeExecutable: claudeCodeExecutable(),
 		settingSources,
 		// promptCacheTtl "1h" / "5m" wins over the parent env; "auto" and unset leave it alone.
 		env: {
@@ -2904,7 +2980,7 @@ function buildResidentToolServers(
 		handler: (_args: unknown, extra: unknown) => parkResidentToolCall(holder.session, tool.name, extra),
 	}));
 
-	const server = createSdkMcpServer({
+	const server = sdkRuntime().createSdkMcpServer({
 		name: MCP_SERVER_NAME,
 		version: "1.0.0",
 		tools: mcpTools,
@@ -3222,7 +3298,7 @@ function createResidentSession(args: {
 	const mcpServers = buildResidentToolServers(customTools, holder);
 	if (mcpServers) queryOptions.mcpServers = mcpServers;
 
-	const sdkQuery = query({ prompt: input.iterable, options: queryOptions });
+	const sdkQuery = sdkRuntime().query({ prompt: input.iterable, options: queryOptions });
 	const session: ResidentSession = {
 		sessionKey,
 		query: sdkQuery,
@@ -3586,6 +3662,9 @@ function streamClaudeAgentSdk(model: Model<any>, context: TranscriptContext, opt
 		}
 
 		try {
+			// Without the SDK the request ends here as an error. A host's source is asked without waiting, so a
+			// download in progress answers at once with the source's own message.
+			await ensureSdk();
 			// pi's summary calls (completeSummarization: compaction, branch summary) carry a fresh
 			// session id with cacheRetention "none". Such a call counts as keyless: it goes down the
 			// flatten path and leaves no resident session or per-key state behind.
@@ -3658,7 +3737,7 @@ function streamClaudeAgentSdk(model: Model<any>, context: TranscriptContext, opt
 			}
 			if (mcpServers) queryOptions.mcpServers = mcpServers;
 
-			sdkQuery = query({
+			sdkQuery = sdkRuntime().query({
 				prompt,
 				options: queryOptions,
 			});
@@ -3751,8 +3830,9 @@ function streamClaudeAgentSdk(model: Model<any>, context: TranscriptContext, opt
 			// Failed turn: never commit the piggybacked measurement (degraded-state values) and
 			// allow a later healthy request to re-measure.
 			if (startedContextWindowProbe) contextWindowMeasured.delete(model.id);
-			// D6: surface non-abort failures (e.g. claude binary missing / auth) to the host.
-			if (output.stopReason === "error") {
+			// D6: surface non-abort failures (e.g. claude binary missing / auth) to the host. Not an unavailable
+			// SDK: the host that reports it to the user has told them already.
+			if (output.stopReason === "error" && !isSdkUnavailableError(error)) {
 				providerErrorHandler?.({ phase: "stream", message: output.errorMessage });
 			}
 			stream.push({ type: "error", reason: output.stopReason as "aborted" | "error", error: output });
@@ -3793,11 +3873,27 @@ function registerExtension(
 		{
 			providerId: PROVIDER_ID,
 			readMode: readWebToolsMode,
-			runQuery: (input, run) =>
-				runWebQuery(input, run, {
-					query: (args) => query(args as Parameters<typeof query>[0]),
+			runQuery: async (input, run) => {
+				let sdk: ClaudeAgentSdk;
+				try {
+					sdk = await ensureSdk();
+				} catch (error) {
+					// A failed call, not a throw: the tool answers with the reason.
+					return {
+						ok: false,
+						kind: input.kind,
+						model: run.model.id,
+						reason: "sdk-error",
+						message: `Web query could not start (model ${run.model.id}): ${error instanceof Error ? error.message : String(error)}`,
+						usage: { status: "unavailable" },
+						warnings: [],
+					};
+				}
+				return runWebQuery(input, run, {
+					query: (args) => sdk.query(args as Parameters<typeof query>[0]),
 					buildOptions: (params) => buildWebQueryBaseOptions(params) as Record<string, unknown>,
-				}),
+				});
+			},
 		},
 		entry,
 	);
@@ -3937,7 +4033,24 @@ function registerExtension(
 	if (modelsRefreshStarted) return;
 	modelsRefreshStarted = true;
 	void (async () => {
-		const fetched = await fetchSupportedModels();
+		// The host's settings are read now, as before the SDK was loaded on demand, not after a wait.
+		const catalogEnv = claudeChildEnv(loadProviderSettings().entrypoint);
+		// Wait for a download in progress. An SDK that cannot be used is the host's to report (no D6 handler,
+		// which would show the user a second message); the refresh is left to the next registerExtension().
+		try {
+			await ensureSdk({ wait: true });
+		} catch (error) {
+			if (isSdkUnavailableError(error)) {
+				modelsRefreshStarted = false;
+			} else {
+				providerErrorHandler?.({
+					phase: "models-fetch",
+					message: `Failed to load the Claude Agent SDK: ${error instanceof Error ? error.message : String(error)}`,
+				});
+			}
+			return;
+		}
+		const fetched = await fetchSupportedModels(catalogEnv);
 		if (fetched && fetched.length > 0) {
 			// Cache first: the write is ctx-independent, and if the deferred registration
 			// below hits a stale ctx the fresh list still lands via the sync bootstrap on
@@ -3984,6 +4097,7 @@ export function createPiClaudeAgentExtension(
 function createExtensionFactory(opts: PiClaudeAgentOptions | undefined, entry: WebToolsEntry): (pi: ExtensionAPI) => void {
 	if (opts?.onProviderError) providerErrorHandler = opts.onProviderError;
 	if (opts?.getProviderSettings) providerSettingsOverride = opts.getProviderSettings;
+	if (opts?.claudeAgentSdk) sdkSource = opts.claudeAgentSdk;
 	return (pi) => registerExtension(pi, entry, opts?.webToolsPrepareHandle, opts?.receivePrepareOnEvents === true);
 }
 
