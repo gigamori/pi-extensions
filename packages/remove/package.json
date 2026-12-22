@@ -1,6 +1,6 @@
 {
   "name": "@gigamori/pi-remove",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publishConfig": { "access": "public" },
   "description": "Pi coding agent extension: /remove permanently deletes the current session together with the subagent / skill-fork child and grandchild sessions found through their lineage",
   "type": "module",
