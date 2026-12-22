@@ -1,6 +1,6 @@
 {
   "name": "@gigamori/pi-role-mode",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publishConfig": { "access": "public" },
   "description": "Pi coding agent extension: per-turn mode/role injection via mode:<name> and role:<value> slugs",
   "type": "module",
