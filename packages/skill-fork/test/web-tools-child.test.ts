@@ -401,8 +401,7 @@ describe("skill-fork: implicit SDK delivery and the prepare → create → attac
 		state.behavior = "web-then-hang";
 		const controller = new AbortController();
 		const pending = toolResult(readEvent(), { ...baseCtx, signal: controller.signal });
-		await new Promise<void>((resolve) => setTimeout(resolve, 10));
-		expect(state.events).toContain("web-query-start");
+		await vi.waitFor(() => expect(state.events).toContain("web-query-start"), { timeout: 5000, interval: 5 });
 		controller.abort();
 		const out = (await pending).content[0].text;
 		expect(out).toContain('outcome="stop_unconfirmed"');
