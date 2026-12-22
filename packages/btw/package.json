@@ -1,6 +1,6 @@
 {
   "name": "@gigamori/pi-btw",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publishConfig": { "access": "public" },
   "description": "Pi coding agent extension: /btw ephemeral side question — inherits the context, read-only tools, no message kept unless chosen, usage recorded, dismissible overlay",
   "type": "module",
