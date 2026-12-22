@@ -2,6 +2,11 @@
   "name": "@gigamori/pi-tools-yaml-dispatcher",
   "version": "0.1.0",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gigamori/pi-extensions.git",
+    "directory": "packages/tools-yaml-dispatcher"
+  },
   "publishConfig": { "access": "public" },
   "type": "module",
   "description": "pi extension that registers each entry of tools.yaml as an LLM tool, dispatching invocations to the entry's command via stdin/stdout JSON.",

@@ -2,6 +2,11 @@
   "name": "@gigamori/pi-system-prompt-editor",
   "version": "0.1.0",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gigamori/pi-extensions.git",
+    "directory": "packages/system-prompt-editor"
+  },
   "publishConfig": { "access": "public" },
   "type": "module",
   "description": "pi extension that lets users edit and override the system prompt via /systemprompt command",
