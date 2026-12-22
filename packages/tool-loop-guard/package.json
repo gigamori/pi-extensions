@@ -1,6 +1,6 @@
 {
   "name": "@gigamori/pi-tool-loop-guard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publishConfig": { "access": "public" },
   "description": "Pi coding agent extension: aborts a session that repeatedly calls the same unregistered tool name",
   "type": "module",
