@@ -303,6 +303,35 @@ describe("subagent run operations", () => {
 		expect(status.steer).toMatchObject({ count: 2 });
 	});
 
+	it("the status header's steer.due is false before the due time, true at it, and false after one steer or once the run ends", async () => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		try {
+			const t = tool({ childRuns: createChildRunManager() });
+			const { runId } = await started(t);
+			const before = header(await run(t, { operation: "status", runId }));
+			expect(before.steer).toEqual({ afterSeconds: 2400, due: false, count: 0 });
+			vi.setSystemTime(Date.now() + 2400_000);
+			const due = header(await run(t, { operation: "status", runId }));
+			expect(due.steer).toEqual({ afterSeconds: 2400, due: true, count: 0 });
+			expect(header(await run(t, { operation: "steer", runId }))).toMatchObject({ operation: "steer", ok: true });
+			const steered = header(await run(t, { operation: "status", runId }));
+			expect(steered.steer).toMatchObject({ afterSeconds: 2400, due: false, count: 1, lastSentAt: expect.any(String) });
+			state.sessions[0].finish();
+			await run(t, { operation: "wait", runId, waitSeconds: 5 });
+
+			state.sessions.length = 0;
+			state.promptsEntered = 0;
+			const other = await started(t);
+			vi.setSystemTime(Date.now() + 2400_000);
+			state.sessions[0].finish();
+			const ended = header(await run(t, { operation: "wait", runId: other.runId, waitSeconds: 5 }));
+			expect(ended.state).toBe("completed");
+			expect(ended.steer).toEqual({ afterSeconds: 2400, due: false, count: 0 });
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it("steer reaches a child that has no tool running too, and every live child of a parallel run", async () => {
 		const t = tool({ childRuns: createChildRunManager() });
 		const result = await run(t, { operation: "start", tasks: [{ agent: "worker", task: "a" }, { agent: "worker", task: "b" }] });
