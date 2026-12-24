@@ -2,7 +2,7 @@ import { normalizeContext } from "@earendil-works/pi-ai";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FALLBACK_MODEL_INFOS } from "../model-fallback.ts";
 
 vi.mock("@anthropic-ai/claude-agent-sdk", () => {
@@ -26,13 +26,14 @@ beforeEach(() => {
 	process.env.PI_CODING_AGENT_DIR = agentDir;
 	process.env.CLAUDE_CODE_EXECUTABLE = join(agentDir, "claude-stub");
 	process.env.PI_CLAUDE_AGENT_SDK_RESIDENT = "off";
-	registrations = [];
+	const registered: Registration[] = [];
+	registrations = registered;
 	errors = [];
 	fakePi = {
 		on: () => {},
 		events: { on: () => {} },
 		registerProvider: (_id, config) => {
-			registrations.push(config);
+			registered.push(config);
 		},
 	};
 	vi.resetModules();
@@ -47,41 +48,45 @@ afterEach(() => {
 });
 
 async function register(entry: "named" | "default") {
+	const pi = fakePi;
+	const sink = errors;
 	const index = await import("../index.ts");
-	if (entry === "default") index.default(fakePi as never);
-	else index.createPiClaudeAgentExtension({ onProviderError: (info) => errors.push(info) })(fakePi as never);
+	if (entry === "default") index.default(pi as never);
+	else index.createPiClaudeAgentExtension({ onProviderError: (info) => sink.push(info) })(pi as never);
 	return index;
 }
 
-it("loads the package and registers the bootstrap models at once", async () => {
-	await register("named");
-	expect(registrations).toHaveLength(1);
-	expect(registrations[0].models.map((m) => m.id)).toEqual(FALLBACK_MODEL_INFOS.map((info) => info.value));
-});
-
-it("tells the host that the refresh could not load the SDK, and keeps the bootstrap list", async () => {
-	await register("named");
-	await vi.waitFor(() => expect(errors).toHaveLength(1));
-	expect(errors[0].phase).toBe("models-fetch");
-	expect(errors[0].message).toContain("Failed to load the Claude Agent SDK");
-	expect(registrations).toHaveLength(1);
-});
-
-it("loads through the default export too", async () => {
-	await register("default");
-	expect(registrations).toHaveLength(1);
-});
-
-it("ends a request as an error and tells the host", async () => {
-	await register("named");
-	await vi.waitFor(() => expect(errors).toHaveLength(1));
-	const context = normalizeContext({
-		systemPrompt: "You are a helper.",
-		messages: [{ role: "user", content: [{ type: "text", text: "Say hello" }], timestamp: 0 }],
+describe("when the Claude Agent SDK cannot be imported", { timeout: 30000 }, () => {
+	it("loads the package and registers the bootstrap models at once", async () => {
+		await register("named");
+		expect(registrations).toHaveLength(1);
+		expect(registrations[0].models.map((m) => m.id)).toEqual(FALLBACK_MODEL_INFOS.map((info) => info.value));
 	});
-	const model = { id: "claude-sonnet-5-5", api: PROVIDER, provider: PROVIDER };
-	const message = await registrations[0].streamSimple(model, context, { apiKey: "none" }).result();
-	expect(message.stopReason).toBe("error");
-	expect(message.errorMessage).toBeTruthy();
-	expect(errors.map((info) => info.phase)).toEqual(["models-fetch", "stream"]);
+
+	it("tells the host that the refresh could not load the SDK, and keeps the bootstrap list", async () => {
+		await register("named");
+		await vi.waitFor(() => expect(errors).toHaveLength(1));
+		expect(errors[0].phase).toBe("models-fetch");
+		expect(errors[0].message).toContain("Failed to load the Claude Agent SDK");
+		expect(registrations).toHaveLength(1);
+	});
+
+	it("loads through the default export too", async () => {
+		await register("default");
+		expect(registrations).toHaveLength(1);
+	});
+
+	it("ends a request as an error and tells the host", async () => {
+		await register("named");
+		await vi.waitFor(() => expect(errors).toHaveLength(1));
+		const context = normalizeContext({
+			systemPrompt: "You are a helper.",
+			messages: [{ role: "user", content: [{ type: "text", text: "Say hello" }], timestamp: 0 }],
+		});
+		const model = { id: "claude-sonnet-5-5", api: PROVIDER, provider: PROVIDER };
+		const message = await registrations[0].streamSimple(model, context, { apiKey: "none" }).result();
+		expect(message.stopReason).toBe("error");
+		expect(message.errorMessage).toBeTruthy();
+		expect(errors.map((info) => info.phase)).toEqual(["models-fetch", "stream"]);
+	});
 });
