@@ -8,7 +8,7 @@ import {
 } from "@earendil-works/pi-ai";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -385,6 +385,43 @@ it("writes a refreshed model list into the agent dir it was read from after the 
 		await vi.waitFor(() => expect(latest?.models?.[0].id).toBe("late"));
 		expect(JSON.parse(readFileSync(modelsCachePath(root), "utf8")).models).toEqual([{ value: "late", displayName: "Late" }]);
 		expect(readdirSync(elsewhere)).toEqual([]);
+	} finally {
+		rmSync(elsewhere, { recursive: true, force: true });
+	}
+});
+
+it("registers the refreshed list again after the cache file was replaced, without a second refresh", async () => {
+	const cachePath = modelsCachePath(root);
+	const { sdkVersion } = JSON.parse(readFileSync(cachePath, "utf8"));
+	writeFileSync(cachePath, JSON.stringify({ sdkVersion, models: [{ value: "replaced", displayName: "Replaced" }] }));
+	const queries = sdk.query.mock.calls.length;
+	const { createPiClaudeAgentExtension } = await import("../index.ts");
+	let later: Registration | undefined;
+	createPiClaudeAgentExtension()({
+		on: vi.fn(),
+		registerProvider: (_id, config) => {
+			later = config;
+		},
+	} as ExtensionAPI);
+	expect(later?.models?.map((m) => m.id)).toEqual(["fixture"]);
+	expect(sdk.query.mock.calls.length).toBe(queries);
+});
+
+it("registers the cache of another agent dir, not the list refreshed for this one", async () => {
+	const elsewhere = mkdtempSync(path.join(tmpdir(), "claude-transcript-elsewhere-"));
+	try {
+		const { sdkVersion } = JSON.parse(readFileSync(modelsCachePath(root), "utf8"));
+		writeFileSync(modelsCachePath(elsewhere), JSON.stringify({ sdkVersion, models: [{ value: "other", displayName: "Other" }] }));
+		process.env.PI_CODING_AGENT_DIR = elsewhere;
+		const { createPiClaudeAgentExtension } = await import("../index.ts");
+		let later: Registration | undefined;
+		createPiClaudeAgentExtension()({
+			on: vi.fn(),
+			registerProvider: (_id, config) => {
+				later = config;
+			},
+		} as ExtensionAPI);
+		expect(later?.models?.map((m) => m.id)).toEqual(["other"]);
 	} finally {
 		rmSync(elsewhere, { recursive: true, force: true });
 	}

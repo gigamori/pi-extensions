@@ -111,6 +111,11 @@ export type HostProviderSettings = ProviderSettings & { webTools?: WebToolsMode 
 let providerErrorHandler: ((info: ProviderErrorInfo) => void) | undefined;
 let providerSettingsOverride: (() => HostProviderSettings) | undefined;
 let modelsRefreshStarted = false;
+// The list this module instance's refresh fetched, with the agent dir it was written to. A later
+// registerExtension() for that dir registers it instead of reading the cache file again: the refresh
+// does not run again in this instance, so a cache file another process (or a test) replaced after it
+// would otherwise be what every later services build registers until the process restarts.
+let refreshedModels: { agentDir: string; infos: ModelInfo[] } | undefined;
 
 // The SDK. A host's source (createPiClaudeAgentExtension({ claudeAgentSdk })) wins; without one the SDK is
 // imported from this package's own location. ensureSdk() is the only place that loads it; the code that runs
@@ -4024,14 +4029,16 @@ function registerExtension(
 	// pi-native: no tool hook bridge. pi's own agent loop executes tools and emits
 	// tool_call/tool_result events; the provider only proposes tool calls (SDK execution denied).
 
-	// Dynamic model list: register a bootstrap list synchronously (cache or static fallback),
+	// Dynamic model list: register a bootstrap list synchronously (this instance's refreshed list, the
+	// cache, or the static fallback),
 	// then asynchronously refresh from the SDK's supportedModels() and re-register (full
 	// replace; no /reload needed). Fetch failures keep the bootstrap list.
 	// The refresh below writes the cache into the agent dir this bootstrap read it from, fixed here: it
 	// lands after awaits, when PI_CODING_AGENT_DIR may name another dir. A test that had restored it wrote
 	// its fake list into the real agent dir, where the matching sdkVersion let pi use it.
 	const modelsCacheAgentDir = getAgentDir();
-	registerModels(pi, readModelsCache(modelsCacheAgentDir) ?? FALLBACK_MODEL_INFOS);
+	const refreshedInfos = refreshedModels?.agentDir === modelsCacheAgentDir ? refreshedModels.infos : undefined;
+	registerModels(pi, refreshedInfos ?? readModelsCache(modelsCacheAgentDir) ?? FALLBACK_MODEL_INFOS);
 	// D7: run the async SDK model refresh once per module instance (modelsRefreshStarted).
 	// A second registerExtension() call in the same instance re-runs the registrations above,
 	// including the synchronous bootstrap, but returns before the (15s) supportedModels()
@@ -4064,6 +4071,7 @@ function registerExtension(
 			// below hits a stale ctx the fresh list still lands via the sync bootstrap on
 			// the next services build (Pi: Reload Extensions & Settings or next window).
 			writeModelsCache(modelsCacheAgentDir, fetched);
+			refreshedModels = { agentDir: modelsCacheAgentDir, infos: fetched };
 			try {
 				registerModels(pi, fetched);
 			} catch (error) {
