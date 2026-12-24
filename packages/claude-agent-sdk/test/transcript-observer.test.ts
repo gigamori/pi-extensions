@@ -8,7 +8,7 @@ import {
 } from "@earendil-works/pi-ai";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import { existsSync, mkdtempSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -357,6 +357,53 @@ it("writes changed successful refresh and measured specs inside the guarded stat
 	expect(realpathSync(path.dirname(modelSpecsCachePath(root)))).toBe(realpathSync(root));
 	expect(() => expect({}).toEqual(specs)).toThrow();
 	expect(close).toHaveBeenCalledTimes(1);
+});
+
+it("writes a refreshed model list into the agent dir it was read from after the env has moved", async () => {
+	const elsewhere = mkdtempSync(path.join(tmpdir(), "claude-transcript-elsewhere-"));
+	try {
+		const listed = deferred<Array<{ value: string; displayName: string }>>();
+		const stopped = deferred<void>();
+		sdk.query.mockImplementation(() => ({
+			supportedModels: () => listed.promise,
+			return: async () => {
+				stopped.resolve();
+			},
+		}));
+		vi.resetModules();
+		const { createPiClaudeAgentExtension } = await import("../index.ts");
+		let latest: Registration | undefined;
+		createPiClaudeAgentExtension()({
+			on: vi.fn(),
+			registerProvider: (_id, config) => {
+				latest = config;
+			},
+		} as ExtensionAPI);
+		process.env.PI_CODING_AGENT_DIR = elsewhere;
+		listed.resolve([{ value: "late", displayName: "Late" }]);
+		await bounded(stopped.promise);
+		await vi.waitFor(() => expect(latest?.models?.[0].id).toBe("late"));
+		expect(JSON.parse(readFileSync(modelsCachePath(root), "utf8")).models).toEqual([{ value: "late", displayName: "Late" }]);
+		expect(readdirSync(elsewhere)).toEqual([]);
+	} finally {
+		rmSync(elsewhere, { recursive: true, force: true });
+	}
+});
+
+it("writes measured specs into the agent dir they were loaded from after the env has moved", async () => {
+	const elsewhere = mkdtempSync(path.join(tmpdir(), "claude-transcript-elsewhere-"));
+	try {
+		modelUsage = { "fixture-wire": { contextWindow: 654321, maxOutputTokens: 9876 } };
+		process.env.PI_CODING_AGENT_DIR = elsewhere;
+		const result = await bounded(run().completed);
+		expect(result.at(-1)).toMatchObject({ type: "done" });
+		const specs = JSON.parse(readFileSync(modelSpecsCachePath(root), "utf8"));
+		expect(specs.fixture).toMatchObject({ contextWindow: 123456, source: "getContextUsage" });
+		expect(specs["fixture-wire"]).toMatchObject({ contextWindow: 654321, maxOutputTokens: 9876, source: "modelUsage" });
+		expect(readdirSync(elsewhere)).toEqual([]);
+	} finally {
+		rmSync(elsewhere, { recursive: true, force: true });
+	}
 });
 
 it("preserves tool proposals, JSON arguments and pi name mapping", async () => {

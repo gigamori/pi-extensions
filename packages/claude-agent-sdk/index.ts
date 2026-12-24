@@ -549,8 +549,8 @@ export function parseModelsCache(parsed: unknown, sdkVersion: string | undefined
 	return undefined;
 }
 
-function readModelsCache(): ModelInfo[] | undefined {
-	const cachePath = modelsCachePath(getAgentDir());
+function readModelsCache(agentDir: string): ModelInfo[] | undefined {
+	const cachePath = modelsCachePath(agentDir);
 	if (!existsSync(cachePath)) return undefined;
 	try {
 		return parseModelsCache(JSON.parse(readFileSync(cachePath, "utf-8")), sdkVersionString());
@@ -560,8 +560,7 @@ function readModelsCache(): ModelInfo[] | undefined {
 	return undefined;
 }
 
-function writeModelsCache(infos: ModelInfo[]): void {
-	const agentDir = getAgentDir();
+function writeModelsCache(agentDir: string, infos: ModelInfo[]): void {
 	try {
 		mkdirSync(modelsCacheDir(agentDir), { recursive: true });
 		writeFileSync(modelsCachePath(agentDir), JSON.stringify({ sdkVersion: sdkVersionString(), models: infos }, null, 2), "utf-8");
@@ -594,6 +593,10 @@ type ModelSpecEntry = {
 type ModelSpecsCache = Record<string, ModelSpecEntry>;
 
 let modelSpecs: ModelSpecsCache | undefined;
+// The agent dir modelSpecs was loaded from, set with it. updateModelSpec writes the file back there and
+// never re-reads getAgentDir(): the write replaces the whole file with modelSpecs, and a commit can land
+// after PI_CODING_AGENT_DIR has changed (a test restoring it), which would replace another dir's file.
+let modelSpecsAgentDir: string | undefined;
 // model.id values whose contextWindow was already measured (or is in flight) this process.
 const contextWindowMeasured = new Set<string>();
 // Consecutive turns where the piggybacked probe produced nothing (control request hung or
@@ -630,7 +633,8 @@ function sdkVersionString(): string | undefined {
 function getModelSpecs(): ModelSpecsCache {
 	if (modelSpecs) return modelSpecs;
 	modelSpecs = {};
-	const cachePath = modelSpecsCachePath(getAgentDir());
+	modelSpecsAgentDir = getAgentDir();
+	const cachePath = modelSpecsCachePath(modelSpecsAgentDir);
 	if (!existsSync(cachePath)) return modelSpecs;
 	try {
 		const parsed = JSON.parse(readFileSync(cachePath, "utf-8"));
@@ -702,7 +706,7 @@ function updateModelSpec(
 		sdkVersion: sdkVersionString(),
 		source,
 	};
-	const agentDir = getAgentDir();
+	const agentDir = modelSpecsAgentDir!;
 	try {
 		mkdirSync(modelsCacheDir(agentDir), { recursive: true });
 		// Atomic replace so a concurrent reader never sees a partially written file.
@@ -4023,7 +4027,11 @@ function registerExtension(
 	// Dynamic model list: register a bootstrap list synchronously (cache or static fallback),
 	// then asynchronously refresh from the SDK's supportedModels() and re-register (full
 	// replace; no /reload needed). Fetch failures keep the bootstrap list.
-	registerModels(pi, readModelsCache() ?? FALLBACK_MODEL_INFOS);
+	// The refresh below writes the cache into the agent dir this bootstrap read it from, fixed here: it
+	// lands after awaits, when PI_CODING_AGENT_DIR may name another dir. A test that had restored it wrote
+	// its fake list into the real agent dir, where the matching sdkVersion let pi use it.
+	const modelsCacheAgentDir = getAgentDir();
+	registerModels(pi, readModelsCache(modelsCacheAgentDir) ?? FALLBACK_MODEL_INFOS);
 	// D7: run the async SDK model refresh once per module instance (modelsRefreshStarted).
 	// A second registerExtension() call in the same instance re-runs the registrations above,
 	// including the synchronous bootstrap, but returns before the (15s) supportedModels()
@@ -4055,7 +4063,7 @@ function registerExtension(
 			// Cache first: the write is ctx-independent, and if the deferred registration
 			// below hits a stale ctx the fresh list still lands via the sync bootstrap on
 			// the next services build (Pi: Reload Extensions & Settings or next window).
-			writeModelsCache(fetched);
+			writeModelsCache(modelsCacheAgentDir, fetched);
 			try {
 				registerModels(pi, fetched);
 			} catch (error) {
