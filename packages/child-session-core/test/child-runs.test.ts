@@ -633,6 +633,18 @@ describe("child run manager: steer", () => {
 		child.finish();
 	});
 
+	it("is a boolean that is false once the run has finished, even past the steer point and with no steer sent", async () => {
+		const manager = createChildRunManager();
+		const child = fakeChild();
+		const handle = run(manager, child, { timeoutSeconds: 600 });
+		expect(handle.status().steer).toEqual({ afterSeconds: 0, due: true, count: 0 });
+		child.finish();
+		await handle.result;
+		const steer = handle.status().steer;
+		expect(steer).toEqual({ afterSeconds: 0, due: false, count: 0 });
+		expect(typeof steer.due).toBe("boolean");
+	});
+
 	it("reports an unknown run, a finished run, a run without a session and a refused steer", async () => {
 		const manager = createChildRunManager();
 		expect(await manager.steer("parent-1", "no-such-run")).toEqual({ ok: false, reason: "unknown_run" });
