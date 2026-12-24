@@ -1,6 +1,6 @@
 {
 	"name": "@gigamori/pi-shell-timeout",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"publishConfig": { "access": "public" },
 	"description": "Pi coding agent extension: gives the bash and PowerShell tools a default timeout and caps any longer one, by rewriting the call's timeout argument",
 	"type": "module",
