@@ -1,6 +1,6 @@
 {
 	"name": "@gigamori/pi-model-prompts",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"publishConfig": { "access": "public" },
 	"description": "Pi coding agent extension: append model-specific system prompt fragments from <agentDir>/model-prompts/*.md whose frontmatter provider/model globs match the selected model",
 	"type": "module",
