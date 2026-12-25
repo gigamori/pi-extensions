@@ -12,7 +12,7 @@ Default license for independently-authored packages: MIT, Takamichi Yanai.
 | `packages/decision-models` | Independent (its provider follows the shape of pi's built-in llama.cpp provider, but no code is copied) | — | Takamichi Yanai |
 | `packages/llm-wiki` | Independent (in-repo port from a sibling repo under the same authorship, `ai-agent-toolkit/plugins/llm-wiki/`) | — | Takamichi Yanai |
 | `packages/model-prompts` | Independent | — | Takamichi Yanai |
-| `packages/register-models-dev-providers` | Independent (the conversion of models.dev entries partly ports functions of pi's `packages/ai/catalog`: `normalizeModelsDevModel`, `normalizeCost`, `modelsDevCost`, `getEffortThinkingLevelMap`; pi is MIT, Copyright (c) 2026 Earendil Inc.) | — | Earendil Inc., Takamichi Yanai |
+| `packages/register-models-dev-providers` | Independent (the conversion of models.dev entries partly ports functions of pi's `packages/ai/catalog`: `normalizeModelsDevModel`, `normalizeCost`, `modelsDevCost`, `getEffortThinkingLevelMap`, `applyGoogleFamilyRules` (from `catalog/families/google.ts`); and of pi's `packages/ai/src/api/google-model-id.ts`: `usesThinkingLevelById`, `isGemini3OrLaterById`, `getGeminiMajorVersion`; pi is MIT, Copyright (c) 2026 Earendil Inc.) | — | Earendil Inc., Takamichi Yanai |
 | `packages/remove` | Independent | — | Takamichi Yanai |
 | `packages/role-mode` | Independent | — | Takamichi Yanai |
 | `packages/shell-timeout` | Independent | — | Takamichi Yanai |

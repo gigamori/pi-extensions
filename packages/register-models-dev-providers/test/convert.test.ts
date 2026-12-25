@@ -352,3 +352,45 @@ describe("thinking levels", () => {
 		expect(noEffort.thinkingLevelMap).toBeUndefined();
 	});
 });
+
+describe("Google compat flags", () => {
+	const GENERATE = { "generate-content": { base_url: "https://api.up.example/v1beta" } };
+	const ALL_LEVELS = ["minimal", "low", "medium", "high", "xhigh"];
+	const flags = (thinkingConfig: "level" | "budget", toolIds: boolean) => ({
+		thinkingConfig,
+		requiresToolCallId: toolIds,
+		supportsStrictMode: toolIds,
+	});
+	const modelOn = (id: string, effort: string[] | undefined, api: ModelFixture["api"] = GENERATE) =>
+		convert(v2Provider("up", [{ id, reasoning: true, effort, api }])).models[0] as { api: string; compat?: unknown };
+
+	it.each([
+		[1, "gemini-2.5-flash", undefined, flags("budget", false)],
+		[2, "gemini-3.1-pro-preview", ["low", "medium", "high"], flags("level", true)],
+		[3, "gemini-helium", ALL_LEVELS, flags("level", true)],
+		[4, "gemini-helium", undefined, flags("budget", false)],
+		[5, "gemma-4-31b-it", undefined, flags("level", false)],
+		[7, "google/gemini-3.8-flash", undefined, flags("level", true)],
+		[8, "gemini-flash-latest", undefined, flags("level", false)],
+		[9, "gemini-2.5-pro", ["low", "medium", "high"], flags("budget", false)],
+		[10, "gemini-helium", ["low", "medium", "high"], flags("budget", true)],
+	])("row %i: writes the flags of %s", (_row, id, effort, expected) => {
+		const model = modelOn(id, effort);
+		expect(model.api).toBe("google-generative-ai");
+		expect(model.compat).toEqual(expected);
+	});
+
+	it("row 6: writes no Google flags for an ID that is neither Gemini nor Gemma", () => {
+		for (const id of ["claude-fable-5", "gpt-oss-120b"]) {
+			const model = modelOn(id, ["low", "medium", "high"]);
+			expect(model.api).toBe("google-generative-ai");
+			expect(model.compat).toBeUndefined();
+		}
+	});
+
+	it("row 11: writes no Google flags on another API", () => {
+		const model = modelOn("gemini-3.1-pro-preview", ["low", "medium", "high"], chatOnly("https://api.up.example/v1"));
+		expect(model.api).toBe("openai-completions");
+		expect(model.compat).toBeUndefined();
+	});
+});

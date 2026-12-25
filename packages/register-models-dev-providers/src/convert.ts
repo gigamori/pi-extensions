@@ -6,6 +6,7 @@
  */
 
 import type { Api, Model } from "@earendil-works/pi-ai";
+import { googleCompat } from "./google-compat.js";
 import {
 	hasModelsDevShape,
 	type ModelsDevApi,
@@ -207,6 +208,10 @@ function buildModel(upstreamId: string, source: ModelsDevModel, chosen: ChosenAp
 		? getEffortThinkingLevelMap(source.reasoningOptions ?? [])
 		: undefined;
 	const maxTokensField = chosen.api.compatibility?.max_tokens_field;
+	// pi v1.11.0 reads all three flags and falls back to the model ID without them;
+	// pi v1.8.0 to v1.10.0 read only supportsStrictMode.
+	const google =
+		chosen.protocol === "generate-content" ? googleCompat(source.id, source.reasoningOptions ?? []) : undefined;
 	const model = {
 		id: source.id,
 		name: source.name || source.id,
@@ -223,6 +228,7 @@ function buildModel(upstreamId: string, source: ModelsDevModel, chosen: ChosenAp
 		(maxTokensField === "max_tokens" || maxTokensField === "max_completion_tokens")
 			? { compat: { maxTokensField } }
 			: {}),
+		...(google ? { compat: google } : {}),
 	};
 	// The type of `compat` depends on `api`, which is a plain value here.
 	return model as Model<Api>;
