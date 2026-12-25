@@ -104,13 +104,14 @@ consumers, and `@gigamori/pi-role-mode` before `@gigamori/pi-btw`.
 
 | Dependency scope | Declaration |
 | --- | --- |
-| Existing pi peers in btw, child-session-core, decision-models, llm-wiki, model-prompts, remove, role-mode, shell-timeout, skill-fork, subagent, taskflow, todolist, tool-loop-guard | `^1.5.0` |
+| Existing pi peers in btw, child-session-core, decision-models, llm-wiki, model-prompts, remove, role-mode, shell-timeout, subagent, todolist, tool-loop-guard; the pi-ai peer in skill-fork and taskflow | `^1.5.0` |
+| pi-coding-agent peer in skill-fork and taskflow | `^1.11.0` |
 | Claude provider pi-ai / pi-coding-agent peers | `^1.5.0` |
 | pi-ai / pi-coding-agent peers in register-models-dev-providers | `^1.8.0` |
 | Root direct Anthropic SDK development anchor | exact `0.129.0` |
 | Root pi-agent-core development anchor | `^1.10.0` (resolved from the npm registry) |
 | Standalone TypeBox development / peer in claude-agent-sdk, decision-models, llm-wiki, subagent, taskflow, todolist | exact `1.3.27` / exact `1.3.27` |
-| Claude Agent SDK | exact `0.3.354` |
+| Claude Agent SDK | exact `0.3.358` |
 
 Peer ranges are declarations, not proof of a shared installed graph or compatibility
 with every future 1.x version. Verify resolved versions/realpaths and run the relevant

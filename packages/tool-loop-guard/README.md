@@ -5,11 +5,14 @@ unregistered tool name three times in a row.
 
 A call to a tool name absent from the session's registry always fails with
 the identical `Tool <name> not found` result — no retry of that same call can
-ever succeed. This guard watches `tool_execution_end` events, counts
-consecutive failures of this exact shape for the same tool name, and calls
-`ctx.abort()` on the session once the count reaches 3. A live tool's own
-runtime error (e.g. a failing bash command) is a different failure shape and
-is never counted.
+ever succeed. While codemode is enabled, a direct call to a tool that only
+codemode scripts can reach fails the same way with the result
+`Tool <name> is not available as a direct tool call: ...`, which is counted
+too. This guard watches `tool_execution_end` events, counts consecutive
+failures of these two shapes for the same tool name, and calls `ctx.abort()`
+on the session once the count reaches 3. A live tool's own runtime error
+(e.g. a failing bash command) is a different failure shape and is never
+counted.
 
 ## Usage
 

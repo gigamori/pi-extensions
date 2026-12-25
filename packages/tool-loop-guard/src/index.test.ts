@@ -37,6 +37,14 @@ const unknownFail = (toolName: string) => ({
 	isError: true,
 	result: textResult(`Tool ${toolName} not found`),
 });
+const directCallText = (toolName: string) =>
+	`Tool ${toolName} is not available as a direct tool call: call it from a codemode script, as \`await tools.${toolName}(args)\``;
+const directCallFail = (toolName: string) => ({
+	type: "tool_execution_end",
+	toolName,
+	isError: true,
+	result: textResult(directCallText(toolName)),
+});
 const success = (toolName: string) => ({
 	type: "tool_execution_end",
 	toolName,
@@ -107,6 +115,19 @@ describe("tool-loop-guard body — consecutive unknown-tool abort", () => {
 		expect(s.aborts()).toBe(0);
 	});
 
+	it("aborts once after 3 consecutive codemode direct-call errors of the same tool", async () => {
+		const { handlers, sent } = setup();
+		const fire = handlers.get("tool_execution_end")!;
+		const s = sessionCtx("sid-direct");
+
+		await fire(directCallFail("web_fetch"), s.ctx);
+		await fire(directCallFail("web_fetch"), s.ctx);
+		expect(s.aborts()).toBe(0);
+		await fire(directCallFail("web_fetch"), s.ctx);
+		expect(s.aborts()).toBe(1);
+		expect(sent.filter((m) => m.customType === "tool-loop-guard-abort")).toHaveLength(1);
+	});
+
 	it("still aborts when sendMessage throws (console fallback path)", async () => {
 		const { handlers } = setup({ sendThrows: true });
 		const fire = handlers.get("tool_execution_end")!;
@@ -144,6 +165,26 @@ describe("isUnknownToolFailure", () => {
 
 	it("rejects a 'not found' message for a different tool name", () => {
 		expect(isUnknownToolFailure("bash", textResult("Tool grep not found"))).toBe(false);
+	});
+
+	it("matches the codemode direct-call text for the same tool name", () => {
+		expect(isUnknownToolFailure("web_fetch", textResult(directCallText("web_fetch")))).toBe(true);
+	});
+
+	it("rejects the codemode direct-call text for a different tool name", () => {
+		expect(isUnknownToolFailure("web_fetch", textResult(directCallText("web_search")))).toBe(false);
+	});
+
+	it("rejects a different message that merely mentions the direct-call phrase", () => {
+		expect(
+			isUnknownToolFailure(
+				"web_fetch",
+				textResult("note: Tool web_fetch is not available as a direct tool call: x"),
+			),
+		).toBe(false);
+		expect(
+			isUnknownToolFailure("web_fetch", textResult("Tool web_fetch is not available as a direct tool call")),
+		).toBe(false);
 	});
 
 	it("rejects a non-text content result", () => {

@@ -321,17 +321,17 @@ describe.skipIf(!HAS_UV)("registered handlers against the real vendored hooks", 
 		expect(result).toBeUndefined();
 	});
 
-	it("allows a Grep of one existing note named with a leading @", async () => {
+	it("allows a Grep of one existing note named with an ideographic space for its ASCII space", async () => {
 		const specs = join(root, "_projects", "gate-project", "project-notes", "specs");
 		mkdirSync(specs, { recursive: true });
-		writeFileSync(join(specs, "two.md"), "anchors: []\n", "utf-8");
+		writeFileSync(join(specs, "two notes.md"), "anchors: []\n", "utf-8");
 		const { pi, handlers } = fakePi();
 		register(pi);
 		const event = {
 			type: "tool_call",
 			toolCallId: "t1",
 			toolName: "grep",
-			input: { path: "@_projects/gate-project/project-notes/specs/two.md", pattern: "^anchors:" },
+			input: { path: "_projects/gate-project/project-notes/specs/two\u3000notes.md", pattern: "^anchors:" },
 		};
 		const result = await handlers.get("tool_call")?.(event, fakeCtx(freshSessionId(), root));
 		expect(result).toBeUndefined();

@@ -6,13 +6,14 @@ import { createReadToolDefinition } from "@earendil-works/pi-coding-agent";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ForkableSkillRegistry } from "../src/skill-fork-registry.js";
 
-const NBSP = " ";
+const NBSP = "\u00A0";
 const IS_WIN32 = process.platform === "win32";
 
 let root: string;
 let agentDir: string;
 let skillFile: string;
 let otherCwd: string;
+let decoyFile: string;
 let savedEnv: Record<string, string | undefined>;
 let registry: ForkableSkillRegistry;
 
@@ -24,11 +25,11 @@ async function openedByRead(spelling: string, cwd: string): Promise<string | und
 	let opened: string | undefined;
 	const tool = createReadToolDefinition(cwd, {
 		operations: {
-			readFile: async () => Buffer.alloc(0),
-			access: async (absolutePath: string) => {
+			readFile: async (absolutePath: string) => {
 				opened = absolutePath;
-				throw new Error("stop after path resolution");
+				return Buffer.alloc(0);
 			},
+			access: (absolutePath: string) => fs.promises.access(absolutePath),
 		},
 	});
 	await tool.execute("probe", { path: spelling }, undefined, undefined, undefined).catch(() => {});
@@ -52,6 +53,10 @@ beforeAll(() => {
 	fs.mkdirSync(skillDir, { recursive: true });
 	skillFile = path.join(skillDir, "SKILL.md");
 	fs.writeFileSync(skillFile, "---\nname: spaced-fork\ndescription: spaced-fork skill.\ncontext: fork\n---\nBody.\n");
+
+	decoyFile = path.join(root, `agent${NBSP}dir`, "skills", "spaced-fork", "SKILL.md");
+	fs.mkdirSync(path.dirname(decoyFile), { recursive: true });
+	fs.writeFileSync(decoyFile, "Not a skill.\n");
 
 	savedEnv = {
 		PI_CODING_AGENT_DIR: process.env.PI_CODING_AGENT_DIR,
@@ -105,15 +110,12 @@ describe("ForkableSkillRegistry.getByPath — spellings that matched before", ()
 	});
 });
 
-describe("ForkableSkillRegistry.getByPath — spellings the read tool resolves to the same file", () => {
+describe("ForkableSkillRegistry.getByPath — spellings the read tool opens as the same file", () => {
 	const absolute = () => skillFile;
 	const cases: Array<[string, () => string, () => string]> = [
-		["a leading @ on the absolute path", () => `@${absolute()}`, () => otherCwd],
-		["a leading @ on a relative path", () => "@skills/spaced-fork/SKILL.md", () => agentDir],
 		["no-break spaces for the spaces in the path", () => absolute().replaceAll(" ", NBSP), () => otherCwd],
 		["a file:// URL", () => pathToFileURL(absolute()).href, () => otherCwd],
 		["a ~/ path", () => "~/skills/spaced-fork/SKILL.md", () => otherCwd],
-		["a ~/ path with a leading @", () => "@~/skills/spaced-fork/SKILL.md", () => otherCwd],
 	];
 	if (IS_WIN32) {
 		for (const [index, label] of ["Git Bash /c/", "WSL /mnt/c/", "Cygwin /cygdrive/c/"].entries()) {
@@ -131,5 +133,26 @@ describe("ForkableSkillRegistry.getByPath — spellings the read tool resolves t
 	it.each(["file://%zz/x", "file:///c/x%2fy"])("does not throw for the malformed file URL %s", (spelling) => {
 		expect(() => registry.getByPath(spelling, otherCwd)).not.toThrow();
 		expect(registry.getByPath(spelling, otherCwd)).toBeUndefined();
+	});
+});
+
+describe("ForkableSkillRegistry.getByPath — spellings the read tool does not open as the skill file", () => {
+	const cases: Array<[string, () => string, () => string]> = [
+		["a leading @ on the absolute path", () => `@${skillFile}`, () => otherCwd],
+		["a leading @ on a relative path", () => "@skills/spaced-fork/SKILL.md", () => agentDir],
+		["a ~/ path with a leading @", () => "@~/skills/spaced-fork/SKILL.md", () => otherCwd],
+	];
+
+	it.each(cases)("%s: the read tool opens no skill file and the registry does not match", async (_label, spelling, cwd) => {
+		const opened = await openedByRead(spelling(), cwd());
+		expect(opened).toBeUndefined();
+		expect(registry.getByPath(spelling(), cwd())).toBeUndefined();
+	});
+
+	it("a name that exists as written is opened instead of its ASCII-space form, and the registry does not match it", async () => {
+		const opened = await openedByRead(decoyFile, otherCwd);
+		expect(opened).toBeDefined();
+		expect(comparable(opened as string)).toBe(comparable(decoyFile));
+		expect(registry.getByPath(decoyFile, otherCwd)).toBeUndefined();
 	});
 });

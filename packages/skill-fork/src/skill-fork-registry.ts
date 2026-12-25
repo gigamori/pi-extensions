@@ -3,7 +3,7 @@
  * and caches their metadata for the input and tool_result handlers.
  */
 
-import { readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -55,11 +55,12 @@ function plainKey(filePath: string, cwd?: string): string {
 	return pathKey(cwd ? resolve(cwd, filePath) : resolve(filePath));
 }
 
-// Pi's `resolveToCwd` (utils/paths.ts), which its read tool applies to `path`, is not exported
-// from the package root, so it is replicated: Unicode spaces to ASCII, a leading `@` dropped, a
-// win32 shell drive path (`/c/…`, `/mnt/c/…`, `/cygdrive/c/…`), `~` and `file://` converted, then a
-// relative result resolved against the likewise-converted cwd. Follow pi if its procedure changes.
-const UNICODE_SPACES = /[  -   　]/g;
+// Pi's path rules for its file tools (coding-agent v1.11.0) are not exported from the package root
+// (exports "." and "./rpc-entry"), so they are replicated: utils/paths.ts normalizePath with its
+// default options (win32 shell drive paths, ~, file://; no @ strip, no Unicode-space conversion) and
+// core/tools/path-utils.ts readCandidates, spellings, urlForms, forms, variants, isAbsence and
+// resolveReadPath. The read tool opens the first candidate that names an entry, the path as written
+// first. Follow pi if its procedure changes.
 const WINDOWS_SHELL_DRIVE_PATH = /^\/(?:mnt\/|cygdrive\/)?([a-z])(?:\/(.*))?$/i;
 
 function normalizeWindowsShellPath(filePath: string): string {
@@ -80,13 +81,89 @@ function normalizeToolPath(input: string): string {
 	return normalized;
 }
 
+/** `filePath` placed in `cwd` as written (pi's `resolveToCwd`): `~`, `file://` and win32 drive paths only. */
+function resolveToCwd(filePath: string, cwd: string): string {
+	const normalized = normalizeToolPath(filePath);
+	return isAbsolute(normalized) ? resolve(normalized) : resolve(normalizeToolPath(cwd), normalized);
+}
+
+const UNICODE_SPACES = /[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g;
+const NARROW_NO_BREAK_SPACE = "\u202F";
+
+/** `filePath` and the spellings macOS gives names a model types otherwise (pi's `variants`). */
+function variants(filePath: string): string[] {
+	const decomposed = filePath.normalize("NFD");
+	return [
+		filePath,
+		filePath.replace(/ (AM|PM)\./gi, `${NARROW_NO_BREAK_SPACE}$1.`),
+		decomposed,
+		filePath.replace(/'/g, "\u2019"),
+		decomposed.replace(/'/g, "\u2019"),
+	];
+}
+
+/** `path`'s variants, then those of `path` with its Unicode spaces as plain ones (pi's `forms`). */
+function forms(path: string): string[] {
+	return [...variants(path), ...variants(path.replace(UNICODE_SPACES, " "))];
+}
+
+/** The changed spellings of file URL `href`, name by name (pi's `urlForms`); none for a malformed URL. */
+function urlForms(href: string): string[] {
+	let url: URL;
+	let names: string[][];
+	try {
+		url = new URL(href);
+		names = url.pathname.split("/").map((name) => forms(decodeURIComponent(name)));
+	} catch {
+		return [];
+	}
+	const changed = new Set<string>();
+	for (let form = 1; form < names[0].length; form++) {
+		if (names.every((name) => name[form] === name[0])) continue;
+		const varied = new URL(url);
+		varied.pathname = names.map((name) => encodeURIComponent(name[form]).replace(/%3A/gi, ":")).join("/");
+		changed.add(varied.href);
+	}
+	return [...changed];
+}
+
+/** `filePath`'s spellings in the order tried, the path as written first (pi's `spellings`). */
+function spellings(filePath: string): string[] {
+	return filePath.startsWith("file://") ? [filePath, ...urlForms(filePath)] : forms(filePath);
+}
+
+/** The places `filePath` may name for a tool that needs an existing entry, in order, deduplicated (pi's `readCandidates`). */
+function readCandidates(filePath: string, cwd: string): string[] {
+	return [...new Set(spellings(filePath).map((spelling) => resolveToCwd(spelling, cwd)))];
+}
+
+/** A rejection saying a path names nothing: code `ENOENT` (pi's `isAbsence`). */
+function isAbsence(error: unknown): boolean {
+	return typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT";
+}
+
+/**
+ * The first of the candidates that names a local entry by `lstat`, else the path as written (pi's
+ * `resolveReadPath`). A candidate whose `lstat` fails for another reason than absence counts as found:
+ * the read tool's lookup stops there too.
+ */
+function resolveReadPath(filePath: string, cwd: string): string {
+	const candidates = readCandidates(filePath, cwd);
+	const found = candidates.find((candidate) => {
+		try {
+			lstatSync(candidate);
+			return true;
+		} catch (error) {
+			return !isAbsence(error);
+		}
+	});
+	return found ?? candidates[0];
+}
+
 /** Map key of the file pi's read tool opens for `filePath`, or undefined when pi's conversion throws. */
 function readToolKey(filePath: string, cwd: string): string | undefined {
 	try {
-		let normalized = filePath.replace(UNICODE_SPACES, " ");
-		if (normalized.startsWith("@")) normalized = normalized.slice(1);
-		normalized = normalizeToolPath(normalized);
-		return pathKey(isAbsolute(normalized) ? resolve(normalized) : resolve(normalizeToolPath(cwd), normalized));
+		return pathKey(resolveReadPath(filePath, cwd));
 	} catch {
 		return undefined;
 	}
@@ -154,8 +231,9 @@ export class ForkableSkillRegistry {
 
 	/**
 	 * The entry whose SKILL.md `filePath` names: a spelling that matched with `resolve` alone still
-	 * does, and so does one the read tool resolves to the same file (`@`, `~`, `file://`, Unicode
-	 * spaces, win32 shell drive paths).
+	 * does, and so does one the read tool opens as the same file (`~`, `file://`, win32 shell drive
+	 * paths, and, when the path as written names nothing, the first spelling the tool tries that does:
+	 * Unicode spaces as plain ones, for one).
 	 */
 	getByPath(filePath: string, cwd?: string): ForkableSkillEntry | undefined {
 		const plain = this.byPath.get(plainKey(filePath, cwd));

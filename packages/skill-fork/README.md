@@ -9,7 +9,7 @@ A forkable skill behaves like a one-shot subagent: it gets its own system prompt
 The extension hooks two events:
 
 - `input`: the user invokes `/skill:<name>` from the editor. The skill runs in an isolated session and its output is surfaced as the response.
-- `tool_result`: the model reads a forkable `SKILL.md` (e.g. via a skill tool). The tool result is replaced with the isolated session's output, so the model never sees the raw skill body. The file is recognised by the path pi's `read` tool opens, however the `path` is spelled (a leading `@`, `~`, `file://`, Unicode spaces, and on Windows the `/c/…`, `/mnt/c/…` and `/cygdrive/c/…` drive forms), not only by its plain absolute or cwd-relative path.
+- `tool_result`: the model reads a forkable `SKILL.md` (e.g. via a skill tool). The tool result is replaced with the isolated session's output, so the model never sees the raw skill body. The file is recognised by the path pi's `read` tool opens, however the `path` is spelled (`~`, `file://`, and on Windows the `/c/…`, `/mnt/c/…` and `/cygdrive/c/…` drive forms; when the path as written names nothing, the first spelling the tool then tries that does, such as the path with its Unicode spaces as plain spaces), not only by its plain absolute or cwd-relative path. A leading `@` is part of the name, as it is for the tool.
 
 A skill participates only when its `SKILL.md` frontmatter sets `context: fork`. All other skills are left to the host's normal inline handling.
 

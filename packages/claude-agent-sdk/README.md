@@ -118,7 +118,7 @@ The consumer that reads this diagnostic is the host's concern; this package only
 
 | Dependency | Declaration |
 | --- | --- |
-| Claude Agent SDK | exact `0.3.352` |
+| Claude Agent SDK | exact `0.3.358` |
 | Direct Anthropic SDK | exact `0.129.0` |
 | pi-ai / pi-coding-agent peers | `^1.5.0` |
 | Standalone TypeBox peer / development | exact `1.3.27` / exact `1.3.27` |
