@@ -7,6 +7,7 @@ import {
 	type CachedServices,
 	type ChildServicesOptions,
 	getChildServices,
+	isChildServicesHeld,
 	releaseChildServices,
 } from "../src/services.js";
 
@@ -114,6 +115,25 @@ describe("getChildServices lease", () => {
 		releaseChildServices(first);
 		expect(await getChildServices(cache, leased())).toBe(laterHolder);
 		releaseChildServices(laterHolder);
+	});
+
+	it("isChildServicesHeld is true from the lease until the release, and false for a bundle taken without one", async () => {
+		const cache = new Map<string, CachedServices>();
+		const held = await getChildServices(cache, leased());
+		expect(isChildServicesHeld(held)).toBe(true);
+		releaseChildServices(held);
+		expect(isChildServicesHeld(held)).toBe(false);
+		const unleased = await getChildServices(new Map<string, CachedServices>(), { cwd, systemPrompt: "no-lease" });
+		expect(isChildServicesHeld(unleased)).toBe(false);
+	});
+
+	it("isChildServicesHeld still answers for a bundle the cache dropped", async () => {
+		const cache = new Map<string, CachedServices>();
+		const held = await getChildServices(cache, leased());
+		cache.clear();
+		expect(isChildServicesHeld(held)).toBe(true);
+		releaseChildServices(held);
+		expect(isChildServicesHeld(held)).toBe(false);
 	});
 
 	it("keeps the marks on globalThis under a registered symbol", async () => {

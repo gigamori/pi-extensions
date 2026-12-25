@@ -190,6 +190,7 @@ export {
 	buildChildServicesKey,
 	getChildServices,
 	getChildServicesEventBus,
+	isChildServicesHeld,
 	releaseChildServices,
 	syncHostProviders,
 	terminateChildSession,

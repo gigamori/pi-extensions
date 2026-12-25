@@ -254,6 +254,16 @@ export function releaseChildServices(services: CachedServices): void {
 }
 
 /**
+ * Whether a bundle is held under a lease right now, that is, taken with `lease: true` and not yet
+ * released. A host that keeps its own reference to a bundle the cache dropped reads this to tell a
+ * child still running on it from one that is finished. The marks live on `globalThis`, so a copy of
+ * this module other than the one that took the lease answers the same.
+ */
+export function isChildServicesHeld(services: object): boolean {
+	return childServicesLeases().has(services);
+}
+
+/**
  * Get (or lazily build) the isolated services bundle for a child session
  * (unified construction, propagation §3.3): noExtensions kills settings /
  * project discovery; only the declared paths/factories load. Cached per
