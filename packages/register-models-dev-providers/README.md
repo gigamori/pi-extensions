@@ -55,6 +55,7 @@ Do not add an upstream that pi already has as a built-in provider (for example `
 - Models: chat models with tool support. For each model, the first protocol in the configured order that models.dev lists and this package can use. `messages` needs a base URL ending in `/v1`. A protocol whose base URL contains a `${VARIABLE}` is not used.
 - Streaming is done by pi's own API implementations (`openai-completions`, `openai-responses`, `anthropic-messages`, `google-generative-ai`).
 - When a model lists effort levels, they become its thinking levels, except on hosts where pi sends thinking differently (DeepSeek, Z.ai, Together, OpenRouter, xAI, Moonshot, NVIDIA and similar); there pi's defaults apply.
+- A model registered with `google-generative-ai` (the `generate-content` protocol) whose ID contains `gemini` or `gemma` also gets `thinkingConfig`, `requiresToolCallId` and `supportsStrictMode` in its `compat`. They are worked out from the model ID and from whether models.dev lists effort levels for the model. pi v1.11.0 reads all three flags and, without them, falls back to the model ID; pi v1.8.0 to v1.10.0 read only `supportsStrictMode`. Other Generate Content models get none of them.
 
 By default chat completions is preferred. A Claude model that models.dev lists on both chat completions and messages is therefore used through chat completions, without Anthropic-style prompt caching. Put `"protocols": ["messages", "chat-completions"]` on that upstream to prefer messages.
 

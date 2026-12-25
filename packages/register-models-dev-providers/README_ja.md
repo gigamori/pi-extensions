@@ -55,6 +55,7 @@ pi が内蔵 provider として持つ上流（例: `togetherai`）は許可リ�
 - モデルはツール対応のチャットモデルです。protocol は、設定した順で最初に、models.dev が挙げていてこの package が扱えるものを使います。`messages` は base URL が `/v1` で終わるものだけです。base URL に `${VARIABLE}` を含む protocol は使いません。
 - 通信は pi 自身の API 実装（`openai-completions`、`openai-responses`、`anthropic-messages`、`google-generative-ai`）が行います。
 - モデルに effort の一覧があれば、それを thinking level にします。ただし pi が thinking の送り方を変えるホスト（DeepSeek、Z.ai、Together、OpenRouter、xAI、Moonshot、NVIDIA など）では、pi の既定に任せます。
+- `google-generative-ai`（`generate-content` protocol）で登録するモデルのうち、id に `gemini` か `gemma` を含むものは、`compat` に `thinkingConfig`、`requiresToolCallId`、`supportsStrictMode` も持ちます。値はモデル id と、models.dev がそのモデルに effort の一覧を挙げているかから決めます。pi v1.11.0 は 3 つのフラグをすべて読み、無ければモデル id から判断します。pi v1.8.0 から v1.10.0 は `supportsStrictMode` だけを読みます。ほかの Generate Content のモデルには、どれも付けません。
 
 既定では chat-completions を優先します。models.dev が chat-completions と messages の両方で挙げる Claude 系のモデルは、chat-completions で使われ、Anthropic 形式のプロンプトキャッシュは効きません。messages を優先したい上流には `"protocols": ["messages", "chat-completions"]` を書いてください。
 
