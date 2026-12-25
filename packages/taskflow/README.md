@@ -76,7 +76,9 @@ Current state of the port:
   that `ModelRegistry.getApiKeyAndHeaders` resolves), so a provider an
   extension registers, such as `pi-claude-agent-sdk`, works too. As on
   Pi's own compaction request, the request carries Pi's client identity
-  (a detailed `User-Agent` with Pi's version and Pi's provider attribution).
+  (a detailed `User-Agent` with Pi's version and Pi's provider attribution;
+  requests to pi.dev and its subdomains, such as Radius, also end the
+  `User-Agent` with `pi-coding-agent`).
   The legacy `enableInstallTelemetry` setting and `PI_TELEMETRY` environment
   variable do not control this attribution. Requests to OpenCode also carry
   OpenCode's session header. Its instructions are a manual

@@ -936,7 +936,7 @@ describe.skipIf(!HAS_UV)("registered handlers against the real vendored hooks", 
 		const { provider, calls } = recordingProvider();
 		await runManualCompaction(provider);
 		expect(calls.map((call) => call.options.identity)).toEqual([
-			{ userAgent: "detailed", version: VERSION, attribution: PI_ATTRIBUTION },
+			{ userAgent: "detailed", version: VERSION, client: "pi-coding-agent", attribution: PI_ATTRIBUTION },
 		]);
 	});
 
@@ -945,8 +945,14 @@ describe.skipIf(!HAS_UV)("registered handlers against the real vendored hooks", 
 		const { provider, calls } = recordingProvider();
 		await runManualCompaction(provider, { settings: { enableInstallTelemetry: false } });
 		expect(calls.map((call) => call.options.identity)).toEqual([
-			{ userAgent: "detailed", version: VERSION, attribution: PI_ATTRIBUTION },
+			{ userAgent: "detailed", version: VERSION, client: "pi-coding-agent", attribution: PI_ATTRIBUTION },
 		]);
+	});
+
+	it("sends no headers when the resolved auth has none and the model is not OpenCode", async () => {
+		const { provider, calls } = recordingProvider();
+		await runManualCompaction(provider, { auth: { ...RESOLVED_AUTH, headers: undefined } });
+		expect(calls.map((call) => call.options.headers)).toEqual([undefined]);
 	});
 
 	it("adds OpenCode's session header with the summary request's session id for a request to OpenCode", async () => {

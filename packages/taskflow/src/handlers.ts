@@ -34,7 +34,13 @@
  * `registerHandlers` for why each is still correct to keep.
  */
 
-import { getOpenCodeSessionHeaders, type ImageContent, PI_ATTRIBUTION, type TextContent } from "@earendil-works/pi-ai";
+import {
+	getOpenCodeSessionHeaders,
+	type ImageContent,
+	mergeHeaders,
+	PI_ATTRIBUTION,
+	type TextContent,
+} from "@earendil-works/pi-ai";
 import {
 	compact,
 	type ExtensionAPI,
@@ -122,31 +128,6 @@ function withoutDeletedHeaders(headers: Record<string, string | null> | undefine
 	return headers
 		? Object.fromEntries(Object.entries(headers).filter((entry): entry is [string, string] => entry[1] !== null))
 		: undefined;
-}
-
-/**
- * Copied from pi v1.5.2's `mergeHeaders` (`core/model-runtime.ts:157-171`, private): a header in
- * `override` replaces any same-named header in `base`, whatever its case. `ModelRuntime.prepareRequest`
- * (`:690-697`) merges OpenCode's session header under a request's own headers this way.
- */
-function mergeHeaders(
-	base: Record<string, string | null> | undefined,
-	override: Record<string, string | null> | undefined,
-): Record<string, string | null> | undefined {
-	if (!base && !override) {
-		return undefined;
-	}
-	const merged = { ...base };
-	for (const [name, value] of Object.entries(override ?? {})) {
-		const lowerName = name.toLowerCase();
-		for (const existingName of Object.keys(merged)) {
-			if (existingName.toLowerCase() === lowerName) {
-				delete merged[existingName];
-			}
-		}
-		merged[name] = value;
-	}
-	return merged;
 }
 
 /**
@@ -594,13 +575,18 @@ export function registerHandlers(pi: ExtensionAPI, config: HandlersConfig): void
 			}
 			// D-7: the same baseUrl override the host applies when it prepares a request.
 			const model = auth.baseUrl ? { ...ctx.model, baseUrl: auth.baseUrl } : ctx.model;
-			// D-7: Pi v1.7.0's getClientIdentity (core/client-identity.ts) and OpenCode's session header.
+			// D-7: Pi v1.11.0's getClientIdentity (core/client-identity.ts; not exported) and OpenCode's session header, merged by pi-ai's mergeHeaders.
 			const providerStream = provider.streamSimple.bind(provider);
 			const streamFn: typeof providerStream = (requestModel, context, options) =>
 				providerStream(requestModel, context, {
 					...options,
 					headers: mergeHeaders(getOpenCodeSessionHeaders(requestModel, options?.sessionId), options?.headers),
-					identity: { userAgent: "detailed", version: VERSION, attribution: PI_ATTRIBUTION },
+					identity: {
+						userAgent: "detailed",
+						version: VERSION,
+						client: "pi-coding-agent",
+						attribution: PI_ATTRIBUTION,
+					},
 				});
 			// D-7: CC joins the hook's line to the summary instructions; a manual /compact's own come first.
 			const instructions = event.customInstructions

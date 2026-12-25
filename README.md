@@ -104,8 +104,8 @@ consumers, and `@gigamori/pi-role-mode` before `@gigamori/pi-btw`.
 
 | Dependency scope | Declaration |
 | --- | --- |
-| Existing pi peers in btw, child-session-core, decision-models, llm-wiki, model-prompts, remove, role-mode, shell-timeout, subagent, todolist, tool-loop-guard; the pi-ai peer in skill-fork and taskflow | `^1.5.0` |
-| pi-coding-agent peer in skill-fork and taskflow | `^1.11.0` |
+| Existing pi peers in btw, child-session-core, decision-models, llm-wiki, model-prompts, remove, role-mode, shell-timeout, subagent, todolist, tool-loop-guard; the pi-ai peer in skill-fork | `^1.5.0` |
+| pi-coding-agent peer in skill-fork and taskflow; the pi-ai peer in taskflow | `^1.11.0` |
 | Claude provider pi-ai / pi-coding-agent peers | `^1.5.0` |
 | pi-ai / pi-coding-agent peers in register-models-dev-providers | `^1.8.0` |
 | Root direct Anthropic SDK development anchor | exact `0.129.0` |
