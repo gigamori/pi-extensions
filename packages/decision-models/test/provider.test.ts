@@ -95,7 +95,7 @@ const createRegistry = async (credentials: Record<string, unknown> = {}) => {
 	return new ModelRegistry(runtime);
 };
 
-const startExtension = async (registry: ModelRegistry, config: DecisionModelsConfig) => {
+const startExtension = async (registry: ModelRegistry, config: DecisionModelsConfig, logs?: string[]) => {
 	const handlers = new Map<string, (event: unknown, ctx: unknown) => unknown>();
 	const pi = {
 		on: (name: string, handler: (event: unknown, ctx: unknown) => unknown) => {
@@ -108,7 +108,7 @@ const startExtension = async (registry: ModelRegistry, config: DecisionModelsCon
 		registerCommand: () => {},
 		events: createEventBus(),
 	};
-	createDecisionModelsExtension({ config: () => config, log: () => {} })(pi as never);
+	createDecisionModelsExtension({ config: () => config, agentDir: dir, log: logs ? (m) => logs.push(m) : () => {} })(pi as never);
 	const ctx = { cwd: dir, isProjectTrusted: () => false, modelRegistry: registry };
 	await handlers.get("session_start")?.({ type: "session_start", reason: "startup" }, ctx);
 	return { shutdown: () => handlers.get("session_shutdown")?.({ type: "session_shutdown", reason: "quit" }, ctx) };
@@ -185,5 +185,51 @@ describe("server check", () => {
 		const port = (closed.address() as AddressInfo).port;
 		await new Promise<void>((resolve) => closed.close(() => resolve()));
 		expect(await checkDecisionServer(`http://127.0.0.1:${port}`)).toMatchObject({ kind: "unreachable" });
+	});
+});
+
+describe("models.json decision servers", () => {
+	const declare = (name: string, extra: Record<string, unknown> = {}) =>
+		writeFileSync(
+			join(dir, "models.json"),
+			JSON.stringify({
+				providers: {
+					[name]: {
+						baseUrl: `${baseUrl}/v1`,
+						...extra,
+						models: [{ type: "classifier", id: "dec-model", api: "typesafe-system-one", contextWindow: 8192 }],
+					},
+				},
+			}),
+		);
+
+	it("answers through a models.json classifier entry with the keyless key", async () => {
+		declare("file-decider", { apiKey: "local" });
+		const registry = await createRegistry();
+		await startExtension(registry, { servers: [], roles: {} });
+		const model = registry.findOfType("classifier", "file-decider", "dec-model");
+		if (!model) throw new Error("model not loaded from models.json");
+		const result = await registry.classify(model, context);
+		expect(result.stopReason).toBe("stop");
+		expect(received[0]?.authorization).toBe("Bearer local");
+	});
+
+	it("skips an older server of the same name and warns", async () => {
+		declare("shared-name", { apiKey: "local" });
+		const registry = await createRegistry();
+		const logs: string[] = [];
+		await startExtension(registry, serverConfig("shared-name"), logs);
+		expect(registry.getRegisteredNativeProvider("shared-name")).toBeUndefined();
+		expect(logs.join("\n")).toContain("the models.json entry is used");
+		expect(logs.join("\n")).toContain('"servers" is deprecated');
+	});
+
+	it("reports no_credentials for an entry without an apiKey, and the warning names the fix", async () => {
+		declare("no-key");
+		const registry = await createRegistry();
+		const logs: string[] = [];
+		await startExtension(registry, { servers: [], roles: {} }, logs);
+		expect(await registry.getAvailableOfType("classifier", "no-key")).toEqual([]);
+		expect(logs.join("\n")).toContain('"apiKey": "local"');
 	});
 });

@@ -20,7 +20,7 @@ const DECISION_SERVER_PROVIDER = Symbol.for("@gigamori/pi-decision-models/provid
  * Context window reported for the registered models. The server is not asked for it,
  * so the value is informational only.
  */
-const DEFAULT_CONTEXT_WINDOW = 8192;
+export const DEFAULT_CONTEXT_WINDOW = 8192;
 
 /** Key used when no credential is stored, as pi's llama.cpp provider does. */
 export const KEYLESS_API_KEY = "local";

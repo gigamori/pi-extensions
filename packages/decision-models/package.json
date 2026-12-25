@@ -2,7 +2,7 @@
 	"name": "@gigamori/pi-decision-models",
 	"version": "0.1.1",
 	"publishConfig": { "access": "public" },
-	"description": "Pi coding agent extension: registers local decision servers as classifier providers and binds each use to a decision model",
+	"description": "Pi coding agent extension: binds each use to a decision model; decision servers are declared in models.json as classifier entries (the older servers configuration is deprecated)",
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
@@ -19,8 +19,8 @@
 		"test": "vitest --run"
 	},
 	"peerDependencies": {
-		"@earendil-works/pi-coding-agent": "^1.5.0",
-		"@earendil-works/pi-ai": "^1.5.0",
+		"@earendil-works/pi-coding-agent": "^1.11.0",
+		"@earendil-works/pi-ai": "^1.11.0",
 		"typebox": "1.3.27"
 	},
 	"devDependencies": {

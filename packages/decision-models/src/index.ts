@@ -1,6 +1,6 @@
 /**
- * Standalone pi CLI entry of decision-models: registers the decision servers of
- * `<agentDir>/extensions/decision-models/config.json` (and of the workspace file in a
+ * Standalone pi CLI entry of decision-models: registers the decision servers of the older
+ * `servers` list in `<agentDir>/extensions/decision-models/config.json` (and of the workspace file in a
  * trusted workspace), offers the `decision_model` codemode tool and the
  * `/decision-models` command.
  *
@@ -32,8 +32,10 @@ export {
 	mergeDecisionModelsConfig,
 	parseDecisionModelsConfig,
 	type ReadDecisionModelsConfigInput,
+	readConfigFile,
 	readDecisionModelsConfig,
 	registrableServers,
+	removeServerFromConfigFile,
 	userDecisionModelsConfigPath,
 	workspaceDecisionModelsConfigPath,
 	writeRoleBinding,
@@ -45,6 +47,20 @@ export {
 	type DecisionModelsExtensionOptions,
 	type DecisionModelToolResult,
 } from "./extension.js";
+export {
+	buildDecisionClassifierEntry,
+	DECISION_SERVER_API,
+	decisionServerRootUrl,
+	isDecisionClassifierEntry,
+	type ModelsJsonDecisionServer,
+	modelsJsonPath,
+	OLDER_PI_WARNING,
+	parseModelsJson,
+	readModelsJsonDecisionServers,
+	type WriteDecisionServerOptions,
+	type WriteDecisionServerResult,
+	writeDecisionServerToModelsJson,
+} from "./models-json.js";
 export {
 	createDecisionServerProvider,
 	decisionServerInferenceUrl,

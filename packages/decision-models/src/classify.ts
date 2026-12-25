@@ -43,7 +43,11 @@ export async function resolveDecisionModel(
 	}
 	const available = await registry.getAvailableOfType("classifier", binding.provider, { signal: options.signal });
 	if (!available.some((entry) => entry.id === model.id)) {
-		return { ok: false, cause: "no_credentials", detail: `the provider "${binding.provider}" has no credentials` };
+		return {
+			ok: false,
+			cause: "no_credentials",
+			detail: `the provider "${binding.provider}" has no credentials (a keyless server declared in models.json needs "apiKey": "local")`,
+		};
 	}
 	return { ok: true, model, measuredMatch: role.measured === undefined || role.measured.model === model.id };
 }

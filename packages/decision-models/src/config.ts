@@ -161,7 +161,8 @@ export function mergeDecisionModelsConfig(
 	return { servers: [...servers.values()], roles: { ...lower.roles, ...upper.roles } };
 }
 
-function readConfigFile(file: string, warn: (message: string) => void): DecisionModelsConfig {
+/** One config file as a configuration; a missing or unreadable file gives an empty one. */
+export function readConfigFile(file: string, warn: (message: string) => void): DecisionModelsConfig {
 	if (!existsSync(file)) return { servers: [], roles: {} };
 	let parsed: unknown;
 	try {
@@ -226,6 +227,22 @@ export function writeRoleBinding(file: string, roleId: string, binding: Decision
 	else delete roles[roleId];
 	raw.roles = roles;
 	writeRawConfigObject(file, raw);
+}
+
+/**
+ * Removes the server named `serverName` from the `servers` of one config file; other content is
+ * kept. Returns false when the file does not list it. Throws when the file is not a JSON object.
+ */
+export function removeServerFromConfigFile(file: string, serverName: string): boolean {
+	const raw = readRawConfigObject(file);
+	if (!Array.isArray(raw.servers)) return false;
+	const kept = raw.servers.filter(
+		(entry: unknown) => !(isRecord(entry) && typeof entry.name === "string" && entry.name.trim() === serverName),
+	);
+	if (kept.length === raw.servers.length) return false;
+	raw.servers = kept;
+	writeRawConfigObject(file, raw);
+	return true;
 }
 
 /**

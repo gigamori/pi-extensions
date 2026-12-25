@@ -20,13 +20,23 @@ import { Type } from "typebox";
 import { type DecisionResolveCause, resolveDecisionModel } from "./classify.js";
 import {
 	type DecisionModelsConfig,
+	type DecisionServerConfig,
+	readConfigFile,
 	readDecisionModelsConfig,
 	registrableServers,
+	removeServerFromConfigFile,
 	userDecisionModelsConfigPath,
 	workspaceDecisionModelsConfigPath,
 	writeRoleBinding,
 	writeServerModels,
 } from "./config.js";
+import {
+	modelsJsonPath,
+	OLDER_PI_WARNING,
+	readModelsJsonDecisionServers,
+	type WriteDecisionServerOptions,
+	writeDecisionServerToModelsJson,
+} from "./models-json.js";
 import { createDecisionServerProvider, isDecisionServerProvider } from "./provider.js";
 import { collectDecisionRoles, type DecisionRole, type DecisionRoleEntry, listDecisionRoles } from "./roles.js";
 import { checkDecisionServer } from "./server-check.js";
@@ -80,7 +90,29 @@ export function createDecisionModelsExtension(options: DecisionModelsExtensionOp
 
 		pi.on("session_start", (_event, ctx) => {
 			unregisterAll();
-			for (const server of registrableServers(readConfig(ctx), warn)) {
+			// A decision server declared in models.json is registered by pi itself. An older
+			// `servers` entry of the same name is skipped, so models.json wins.
+			const modelsFile = modelsJsonPath(agentDir());
+			const declared = readModelsJsonDecisionServers(modelsFile, warn);
+			const declaredNames = new Set(declared.map((server) => server.name));
+			for (const server of declared) {
+				if (!server.hasApiKey) {
+					warn(
+						`models.json provider "${server.name}" has no "apiKey"; add "apiKey": "local" for a keyless server, or store a key with /login.`,
+					);
+				}
+			}
+			const oldServers = registrableServers(readConfig(ctx), warn);
+			if (oldServers.length > 0) {
+				warn(
+					`"servers" is deprecated: declare decision servers in ${modelsFile} as "type": "classifier" entries${options.command === false ? "" : " (/decision-models, Move servers to models.json moves them)"}.`,
+				);
+			}
+			for (const server of oldServers) {
+				if (declaredNames.has(server.name)) {
+					warn(`server "${server.name}" is also declared in ${modelsFile}; the models.json entry is used.`);
+					continue;
+				}
 				const existing = ctx.modelRegistry.getProvider(server.name);
 				if (existing && !isDecisionServerProvider(ctx.modelRegistry.getRegisteredNativeProvider(server.name))) {
 					warn(
@@ -102,7 +134,7 @@ export function createDecisionModelsExtension(options: DecisionModelsExtensionOp
 			pi.registerCommand("decision-models", {
 				description:
 					"Bind decision-model uses to models, or check a decision server (--workspace: write the workspace file)",
-				handler: (args, ctx) => runDecisionModelsCommand(pi, args, ctx, readConfig, agentDir()),
+				handler: (args, ctx) => runDecisionModelsCommand(pi, args, ctx, readConfig, agentDir(), options),
 			});
 		}
 	};
@@ -173,6 +205,7 @@ function describeEntry(entry: DecisionRoleEntry): string {
 }
 
 const CHECK_SERVER = "Check a decision server";
+const MOVE_SERVERS = "Move servers to models.json";
 const CLEAR_BINDING = "(clear the binding)";
 
 async function runDecisionModelsCommand(
@@ -181,6 +214,7 @@ async function runDecisionModelsCommand(
 	ctx: ExtensionCommandContext,
 	readConfig: (ctx: ExtensionContext) => DecisionModelsConfig,
 	agentDir: string,
+	options: DecisionModelsExtensionOptions,
 ): Promise<void> {
 	const toWorkspace = args.trim().split(/\s+/u).includes("--workspace");
 	if (toWorkspace && !ctx.isProjectTrusted()) {
@@ -197,10 +231,14 @@ async function runDecisionModelsCommand(
 		ctx.ui.notify(labels.length > 0 ? labels.join("\n") : "No decision-model use is defined or bound.", "info");
 		return;
 	}
-	const choice = await ctx.ui.select("Decision models", [...labels, CHECK_SERVER]);
+	const choice = await ctx.ui.select("Decision models", [...labels, CHECK_SERVER, MOVE_SERVERS]);
 	if (!choice) return;
 	if (choice === CHECK_SERVER) {
-		await checkServerFromCommand(config, ctx, target);
+		await checkServerFromCommand(listServers(ctx, agentDir, options), ctx, agentDir);
+		return;
+	}
+	if (choice === MOVE_SERVERS) {
+		await moveServersFromCommand(listServers(ctx, agentDir, options), ctx, agentDir);
 		return;
 	}
 	const entry = entries[labels.indexOf(choice)];
@@ -216,7 +254,7 @@ async function bindRoleFromCommand(entry: DecisionRoleEntry, ctx: ExtensionComma
 	const options = entry.binding ? [...labels, CLEAR_BINDING] : labels;
 	if (options.length === 0) {
 		ctx.ui.notify(
-			`No decision model is available${apis ? ` for the ${apis.join(", ")} API` : ""}. Add a server under "servers" and reload.`,
+			`No decision model is available${apis ? ` for the ${apis.join(", ")} API` : ""}. Declare a decision server in models.json (or under "servers") and reload.`,
 			"warning",
 		);
 		return;
@@ -243,16 +281,63 @@ async function bindRoleFromCommand(entry: DecisionRoleEntry, ctx: ExtensionComma
 	}
 }
 
-async function checkServerFromCommand(config: DecisionModelsConfig, ctx: ExtensionCommandContext, target: string) {
-	if (config.servers.length === 0) {
-		ctx.ui.notify(`No decision server is configured. Add one under "servers" in ${target}.`, "warning");
+/** Where a listed server is declared. */
+type ServerSource = "models.json" | "user" | "workspace" | "host";
+
+interface ListedServer {
+	server: DecisionServerConfig;
+	source: ServerSource;
+}
+
+/**
+ * The decision servers of every source: models.json first, then the older `servers` of the user
+ * and (when trusted) workspace config files, or of the host's configuration. A server whose name
+ * models.json declares is listed once, as the models.json one.
+ */
+function listServers(
+	ctx: ExtensionCommandContext,
+	agentDir: string,
+	options: DecisionModelsExtensionOptions,
+): ListedServer[] {
+	const declared = readModelsJsonDecisionServers(modelsJsonPath(agentDir)).map(
+		({ name, url, models }): ListedServer => ({ server: { name, url, models }, source: "models.json" }),
+	);
+	const names = new Set(declared.map((entry) => entry.server.name));
+	const old: ListedServer[] = [];
+	if (options.config) {
+		for (const server of options.config().servers) old.push({ server, source: "host" });
+	} else {
+		const ignore = () => {};
+		const workspace = ctx.isProjectTrusted()
+			? readConfigFile(workspaceDecisionModelsConfigPath(ctx.cwd, CONFIG_DIR_NAME), ignore).servers
+			: [];
+		const workspaceNames = new Set(workspace.map((server) => server.name));
+		for (const server of workspace) old.push({ server, source: "workspace" });
+		for (const server of readConfigFile(userDecisionModelsConfigPath(agentDir), ignore).servers) {
+			if (!workspaceNames.has(server.name)) old.push({ server, source: "user" });
+		}
+	}
+	return [...declared, ...old.filter((entry) => !names.has(entry.server.name))];
+}
+
+function errorText(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
+
+async function checkServerFromCommand(listed: ListedServer[], ctx: ExtensionCommandContext, agentDir: string) {
+	if (listed.length === 0) {
+		ctx.ui.notify(
+			`No decision server is configured. Declare one in ${modelsJsonPath(agentDir)} as a "type": "classifier" entry.`,
+			"warning",
+		);
 		return;
 	}
-	const labels = config.servers.map((server) => `${server.name} (${server.url})`);
+	const labels = listed.map((entry) => `${entry.server.name} (${entry.server.url}) [${entry.source}]`);
 	const picked = await ctx.ui.select("Server to check", labels);
 	if (!picked) return;
-	const server = config.servers[labels.indexOf(picked)];
-	if (!server) return;
+	const entry = listed[labels.indexOf(picked)];
+	if (!entry) return;
+	const { server, source } = entry;
 	const result = await checkDecisionServer(server.url, { signal: AbortSignal.timeout(SERVER_CHECK_TIMEOUT_MS) });
 	if (result.kind === "unreachable") {
 		ctx.ui.notify(`${server.name}: ${result.detail}`, "error");
@@ -269,16 +354,49 @@ async function checkServerFromCommand(config: DecisionModelsConfig, ctx: Extensi
 	const same =
 		result.models.length === server.models.length && result.models.every((model) => server.models.includes(model));
 	if (same) return;
+	if (source === "host") {
+		ctx.ui.notify(`The models of "${server.name}" come from the host's settings; change them there.`, "info");
+		return;
+	}
+	const modelsFile = modelsJsonPath(agentDir);
+	const target =
+		source === "models.json"
+			? modelsFile
+			: source === "workspace"
+				? workspaceDecisionModelsConfigPath(ctx.cwd, CONFIG_DIR_NAME)
+				: userDecisionModelsConfigPath(agentDir);
 	const write = await ctx.ui.confirm(
 		`Write the models of "${server.name}"?`,
-		`Set "models" of "${server.name}" to ${result.models.join(", ")} in ${target}.`,
+		`Set the models of "${server.name}" to ${result.models.join(", ")} in ${target}.`,
 	);
 	if (!write) return;
 	let written: boolean;
 	try {
-		written = writeServerModels(target, server.name, result.models);
+		if (source === "models.json") {
+			let allowRewriteComments = false;
+			for (;;) {
+				const outcome = writeDecisionServerToModelsJson(
+					modelsFile,
+					{ ...server, models: result.models },
+					{ mode: "replace", addKeylessKey: false, allowRewriteComments },
+				);
+				if (outcome.ok) break;
+				if (outcome.reason === "has_comments" && !allowRewriteComments) {
+					if (await ctx.ui.confirm("Rewrite models.json?", `${outcome.detail}. Rewrite it anyway?`)) {
+						allowRewriteComments = true;
+						continue;
+					}
+					return;
+				}
+				ctx.ui.notify(`Nothing was written: ${outcome.detail}.`, "error");
+				return;
+			}
+			written = true;
+		} else {
+			written = writeServerModels(target, server.name, result.models);
+		}
 	} catch (error) {
-		ctx.ui.notify(`Could not write ${target}: ${error instanceof Error ? error.message : String(error)}`, "error");
+		ctx.ui.notify(`Could not write ${target}: ${errorText(error)}`, "error");
 		return;
 	}
 	ctx.ui.notify(
@@ -287,4 +405,75 @@ async function checkServerFromCommand(config: DecisionModelsConfig, ctx: Extensi
 			: `${target} does not list the server "${server.name}"; nothing was written.`,
 		written ? "info" : "warning",
 	);
+}
+
+const MOVE_ALL = "(all)";
+
+/**
+ * Moves servers of the user's config.json to models.json: models.json is written first and the
+ * config.json entry removed after, so a failure in between loses nothing. Workspace servers are not
+ * moved: models.json is user-wide and a workspace has none.
+ */
+async function moveServersFromCommand(listed: ListedServer[], ctx: ExtensionCommandContext, agentDir: string) {
+	const modelsFile = modelsJsonPath(agentDir);
+	const userFile = userDecisionModelsConfigPath(agentDir);
+	const movable = listed.filter((entry) => entry.source === "user");
+	if (movable.length === 0) {
+		const workspace = listed.some((entry) => entry.source === "workspace");
+		ctx.ui.notify(
+			`No decision server in ${userFile} to move.${workspace ? " Workspace servers stay where they are: models.json is user-wide." : ""}`,
+			"info",
+		);
+		return;
+	}
+	let chosen = movable;
+	if (movable.length > 1) {
+		const names = movable.map((entry) => entry.server.name);
+		const picked = await ctx.ui.select("Server to move", [...names, MOVE_ALL]);
+		if (!picked) return;
+		if (picked !== MOVE_ALL) chosen = movable.filter((entry) => entry.server.name === picked);
+	}
+	const ok = await ctx.ui.confirm(
+		"Move to models.json?",
+		`Move ${chosen.map((entry) => entry.server.name).join(", ")} to ${modelsFile} and remove it from ${userFile}. ${OLDER_PI_WARNING}`,
+	);
+	if (!ok) return;
+	const isReserved = (name: string) =>
+		ctx.modelRegistry.getProvider(name) !== undefined &&
+		!isDecisionServerProvider(ctx.modelRegistry.getRegisteredNativeProvider(name));
+	const moved: string[] = [];
+	for (const { server } of chosen) {
+		if (server.models.length === 0) {
+			ctx.ui.notify(`"${server.name}" lists no models; check it first. Not moved.`, "warning");
+			continue;
+		}
+		const writeOptions: WriteDecisionServerOptions = { mode: "merge", addKeylessKey: true, isReserved };
+		let outcome = writeDecisionServerToModelsJson(modelsFile, server, writeOptions);
+		while (!outcome.ok) {
+			if (outcome.reason === "has_comments" && !writeOptions.allowRewriteComments) {
+				if (!(await ctx.ui.confirm("Rewrite models.json?", `${outcome.detail}. Rewrite it anyway?`))) return;
+				writeOptions.allowRewriteComments = true;
+			} else if (outcome.reason === "needs_key_confirmation" && !writeOptions.allowKeyForOtherModels) {
+				if (!(await ctx.ui.confirm("Add an API key?", `${outcome.detail}. Add it anyway?`))) break;
+				writeOptions.allowKeyForOtherModels = true;
+			} else {
+				break;
+			}
+			outcome = writeDecisionServerToModelsJson(modelsFile, server, writeOptions);
+		}
+		if (!outcome.ok) {
+			ctx.ui.notify(`"${server.name}" was not moved: ${outcome.detail}.`, "error");
+			continue;
+		}
+		moved.push(server.name);
+		try {
+			removeServerFromConfigFile(userFile, server.name);
+		} catch (error) {
+			ctx.ui.notify(
+				`"${server.name}" is now in models.json, but could not be removed from ${userFile} (${errorText(error)}); the models.json entry is used.`,
+				"warning",
+			);
+		}
+	}
+	if (moved.length > 0) ctx.ui.notify(`Moved ${moved.join(", ")} to ${modelsFile}. Run /reload.`, "info");
 }
