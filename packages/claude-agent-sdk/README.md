@@ -139,6 +139,13 @@ pi install npm:@gigamori/pi-claude-agent-sdk
 - **Claude Code login** (Pro/Max): `npx @anthropic-ai/claude-code` (ensure no API key env vars are set).
 - **API key**: `export ANTHROPIC_API_KEY=sk-ant-...`
 
+This extension does not read, store or send credentials itself. The `claude` binary it starts
+authenticates on its own, so if you are already logged in with `claude`, that login is used as
+is; there is nothing more to set up. pi's environment is passed to `claude` unchanged, so when
+`ANTHROPIC_API_KEY` is set there, it reaches `claude` and requests are billed as API-key usage
+instead of your subscription (see [Troubleshooting](#troubleshooting)). Unset it to use the
+subscription login.
+
 3) Reload pi: `/reload`
 
 ## Provider ID
