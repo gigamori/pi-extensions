@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "@earendil-works/pi-ai": "^1.10.0",
-    "@earendil-works/pi-coding-agent": "^1.10.0",
+    "@earendil-works/pi-coding-agent": "^1.11.0",
     "@gigamori/pi-child-session-core": "workspace:^",
     "vitest": "^4.1.0"
   },

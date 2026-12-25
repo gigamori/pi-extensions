@@ -1,3 +1,4 @@
+import { createCodemodeExtension } from "@earendil-works/pi-coding-agent";
 import { describe, expect, it } from "vitest";
 import { createToolLoopGuardExtension, isUnknownToolFailure } from "./index.js";
 
@@ -37,8 +38,27 @@ const unknownFail = (toolName: string) => ({
 	isError: true,
 	result: textResult(`Tool ${toolName} not found`),
 });
-const directCallText = (toolName: string) =>
-	`Tool ${toolName} is not available as a direct tool call: call it from a codemode script, as \`await tools.${toolName}(args)\``;
+type DirectCallError = (toolName: string, loadout: unknown) => string | undefined;
+
+function piDirectCallError(): DirectCallError {
+	const registered: Array<{ directCallError?: DirectCallError }> = [];
+	const pi = {
+		registerTool(definition: { directCallError?: DirectCallError }) {
+			registered.push(definition);
+		},
+		on() {},
+	};
+	createCodemodeExtension()(pi as never);
+	const directCallError = registered.find((tool) => tool.directCallError)?.directCallError;
+	if (!directCallError) throw new Error("createCodemodeExtension registered no tool with directCallError");
+	return directCallError;
+}
+
+const directCallText = (toolName: string) => {
+	const text = piDirectCallError()(toolName, { declared: [], callable: [{ name: toolName }] });
+	if (text === undefined) throw new Error(`pi gave no direct-call text for ${toolName}`);
+	return text;
+};
 const directCallFail = (toolName: string) => ({
 	type: "tool_execution_end",
 	toolName,
