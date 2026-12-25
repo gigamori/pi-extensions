@@ -1,6 +1,6 @@
 {
 	"name": "@gigamori/pi-decision-models",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"publishConfig": { "access": "public" },
 	"description": "Pi coding agent extension: binds each use to a decision model; decision servers are declared in models.json as classifier entries (the older servers configuration is deprecated)",
 	"type": "module",
