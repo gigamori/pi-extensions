@@ -4,6 +4,7 @@
   "publishConfig": { "access": "public" },
   "description": "Pi coding agent extension: aborts a session that repeatedly calls the same unregistered tool name",
   "type": "module",
+  "keywords": ["pi-package"],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

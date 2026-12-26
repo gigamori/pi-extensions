@@ -4,6 +4,7 @@
   "publishConfig": { "access": "public" },
   "description": "Pi coding agent extension: /btw ephemeral side question — inherits the context, read-only tools, no message kept unless chosen, usage recorded, dismissible overlay",
   "type": "module",
+  "keywords": ["pi-package"],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

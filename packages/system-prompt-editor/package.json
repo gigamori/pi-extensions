@@ -9,6 +9,7 @@
   },
   "publishConfig": { "access": "public" },
   "type": "module",
+  "keywords": ["pi-package"],
   "description": "pi extension that lets users edit and override the system prompt via /systemprompt command",
   "pi": {
     "extensions": ["./index.ts"]

@@ -4,6 +4,7 @@
 	"publishConfig": { "access": "public" },
 	"description": "Pi coding agent extension: append model-specific system prompt fragments from <agentDir>/model-prompts/*.md whose frontmatter provider/model globs match the selected model",
 	"type": "module",
+	"keywords": ["pi-package"],
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
 	"exports": {

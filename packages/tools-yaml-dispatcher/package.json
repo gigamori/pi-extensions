@@ -9,6 +9,7 @@
   },
   "publishConfig": { "access": "public" },
   "type": "module",
+  "keywords": ["pi-package"],
   "description": "pi extension that registers each entry of tools.yaml as an LLM tool, dispatching invocations to the entry's command via stdin/stdout JSON.",
   "scripts": {
     "test": "vitest --run"

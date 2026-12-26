@@ -6,6 +6,7 @@
 	},
 	"description": "Pi coding agent extension: context:fork skill support — runs skills in isolated subagent sessions",
 	"type": "module",
+	"keywords": ["pi-package"],
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
 	"exports": {

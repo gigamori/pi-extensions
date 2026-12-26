@@ -6,6 +6,7 @@
   },
   "description": "Pi coding agent extension: llm-wiki knowledge base integration via subprocess boundary to Python common layer",
   "type": "module",
+  "keywords": ["pi-package"],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
