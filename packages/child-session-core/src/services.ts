@@ -14,6 +14,7 @@ import {
 import { createShellTimeoutExtension, DEFAULT_SHELL_TIMEOUT_SECONDS } from "@gigamori/pi-shell-timeout";
 import { createChildSettingsManager, getChildHostPolicy } from "./host-policy.js";
 import { holdsFunction } from "./provider-registration.js";
+import { ChildServicesCache } from "./services-cache.js";
 
 export type CachedServices = Awaited<ReturnType<typeof createAgentSessionServices>>;
 
@@ -268,7 +269,8 @@ export function isChildServicesHeld(services: object): boolean {
  * (unified construction, propagation §3.3): noExtensions kills settings /
  * project discovery; only the declared paths/factories load. Cached per
  * (cwd, systemPrompt, extensionIds, projectTrusted — decision 21, loadSkills); clear the
- * cache on session_start. With `lease: true` the bundle is held until
+ * cache on session_start (a {@link ChildServicesCache} retires the bundles that leave it, and
+ * requires `lease: true`). With `lease: true` the bundle is held until
  * {@link releaseChildServices}: concurrent children on one key then get
  * separate bundles, and serial children still reuse one. A new caller that
  * runs children concurrently should pass `lease: true`.
@@ -277,6 +279,11 @@ export async function getChildServices(
 	cache: Map<string, CachedServices>,
 	opts: ChildServicesOptions,
 ): Promise<CachedServices> {
+	if (cache instanceof ChildServicesCache && opts.lease !== true) {
+		throw new TypeError(
+			"getChildServices: a ChildServicesCache requires lease: true (a bundle without a lease mark is disposed when it leaves the cache, even while in use)",
+		);
+	}
 	const key = buildChildServicesKey(
 		opts.cwd,
 		opts.systemPrompt,

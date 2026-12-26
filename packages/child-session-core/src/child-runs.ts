@@ -22,6 +22,7 @@ import {
 	formatChildRunOutcomeLine,
 	isValidTimerSeconds,
 } from "./run-control.js";
+import { type ChildServicesCache, shutdownChildServices } from "./services-cache.js";
 
 /** Longest single wait, in seconds. */
 export const DEFAULT_MAX_WAIT_SECONDS = 600;
@@ -843,13 +844,18 @@ export function createSwitchableChildRunManager(options: ChildRunManagerOptions 
  * Stop the child runs of a parent when its session shuts down (quit, reload, new, resume, fork).
  * `parentKey` names the parent; omitted, every live run of the manager is stopped. The results of the
  * stopped runs are not delivered, since the parent that would receive them is gone.
+ *
+ * With `options.servicesCache` the same handler also retires the cache's bundles and, on `quit`,
+ * waits for their credential writes in parallel with the stop (see `shutdownChildServices`); the
+ * extension then registers no other `session_shutdown` handler for its cache.
  */
 export function stopChildRunsOnShutdown(
 	pi: ShutdownHookLike,
 	manager: ChildRunManager,
 	parentKey?: string | ((ctx: any) => string),
+	options: { servicesCache?: ChildServicesCache } = {},
 ): void {
-	pi.on("session_shutdown", async (_event, ctx) => {
+	pi.on("session_shutdown", async (event, ctx) => {
 		let key: string | undefined;
 		try {
 			key = typeof parentKey === "function" ? parentKey(ctx) : parentKey;
@@ -858,6 +864,8 @@ export function stopChildRunsOnShutdown(
 				`[child-session] parent key unavailable at shutdown (${errorMessageOf(error)}); stopping every run`,
 			);
 		}
-		await manager.stopAll(key, { parentShutdown: true });
+		const stop = () => manager.stopAll(key, { parentShutdown: true });
+		if (options.servicesCache) await shutdownChildServices(options.servicesCache, event, stop);
+		else await stop();
 	});
 }

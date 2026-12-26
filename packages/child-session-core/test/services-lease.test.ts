@@ -10,6 +10,7 @@ import {
 	isChildServicesHeld,
 	releaseChildServices,
 } from "../src/services.js";
+import { ChildServicesCache, drainRetiredChildServices } from "../src/services-cache.js";
 
 const LEASES_KEY = Symbol.for("@gigamori/pi-child-session-core:services-leases");
 
@@ -144,5 +145,34 @@ describe("getChildServices lease", () => {
 		expect((marks as WeakSet<object>).has(held)).toBe(true);
 		releaseChildServices(held);
 		expect((marks as WeakSet<object>).has(held)).toBe(false);
+	});
+});
+
+describe("getChildServices with a ChildServicesCache", () => {
+	it("refuses a call without lease", async () => {
+		const cache = new ChildServicesCache();
+		await expect(getChildServices(cache, { cwd, systemPrompt: "lease" })).rejects.toThrow(/lease: true/);
+		expect(cache.size).toBe(0);
+	});
+
+	it("builds and caches a bundle with lease, and retires it when the lease is released and the cache closes", async () => {
+		const cache = new ChildServicesCache();
+		const held = await getChildServices(cache, leased());
+		expect(cache.get(keyOf(leased()))).toBe(held);
+		expect(isChildServicesHeld(held)).toBe(true);
+		cache.close();
+		releaseChildServices(held);
+		await drainRetiredChildServices();
+		expect(cache.size).toBe(0);
+	});
+
+	it("puts a bundle that arrives after the cache closed in the registry, not in the map", async () => {
+		const cache = new ChildServicesCache();
+		cache.close();
+		const late = await getChildServices(cache, leased());
+		expect(cache.size).toBe(0);
+		expect(isChildServicesHeld(late)).toBe(true);
+		releaseChildServices(late);
+		await drainRetiredChildServices();
 	});
 });

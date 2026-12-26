@@ -195,6 +195,13 @@ export {
 	syncHostProviders,
 	terminateChildSession,
 } from "./services.js";
+export {
+	ChildServicesCache,
+	childServicesCredentialWaits,
+	DEFAULT_CHILD_SERVICES_DRAIN_TIMEOUT_MS,
+	drainRetiredChildServices,
+	retireChildServicesOnShutdown,
+} from "./services-cache.js";
 export type {
 	DeclaredToolEntry,
 	ResolvedDeclaredTools,
