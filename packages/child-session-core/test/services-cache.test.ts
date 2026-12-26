@@ -158,6 +158,30 @@ describe("ChildServicesCache retirement", () => {
 		expect(late.dispose).toHaveBeenCalledTimes(1);
 	});
 
+	it("does not retire a bundle set again under its own key", () => {
+		const only = makeBundle();
+		const cache = new ChildServicesCache();
+		cache.set("a", only.services);
+		cache.set("a", only.services);
+		expect(only.dispose).not.toHaveBeenCalled();
+		expect(cache.get("a")).toBe(only.services);
+		expect(childServicesCredentialWaits().runtimes).toEqual([only.services.modelRuntime]);
+	});
+
+	it("returns from delete whether a bundle left the open cache, held or not", () => {
+		const idle = makeBundle();
+		const busy = leasedBundle();
+		const cache = new ChildServicesCache();
+		cache.set("idle", idle.services);
+		cache.set("busy", busy.services);
+		expect(cache.delete("idle")).toBe(true);
+		expect(cache.delete("busy")).toBe(true);
+		expect(cache.delete("missing")).toBe(false);
+		expect(idle.dispose).toHaveBeenCalledTimes(1);
+		expect(busy.dispose).not.toHaveBeenCalled();
+		releaseChildServices(busy.services);
+	});
+
 	it("opens the cache again on clear", () => {
 		const cache = new ChildServicesCache();
 		cache.close();
@@ -193,6 +217,25 @@ describe("ChildServicesCache retirement", () => {
 			cache.set("c", rejecting.services);
 			cache.close();
 		}).not.toThrow();
+	});
+
+	it("warns once for each runtime that cannot be disposed and drops a rejected write", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		const throwing = makeBundle();
+		throwing.dispose.mockImplementation(() => {
+			throw new Error("cannot dispose");
+		});
+		const rejecting = makeBundle();
+		rejecting.dispose.mockImplementation(() => Promise.reject(new Error("write failed")));
+		const cache = new ChildServicesCache();
+		cache.set("throwing", throwing.services);
+		cache.set("rejecting", rejecting.services);
+		cache.clear();
+		const writes = childServicesCredentialWaits().writes;
+		expect(writes).toHaveLength(1);
+		await Promise.all(writes);
+		expect(warn).toHaveBeenCalledTimes(2);
+		expect(childServicesCredentialWaits().writes).toEqual([]);
 	});
 
 	it("tracks the bundles of open caches and drops them when they leave", () => {
