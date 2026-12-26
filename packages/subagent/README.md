@@ -796,6 +796,12 @@ wants its own routing declares both the model and the extension that registers i
   reaches the session that triggered it rather than a sibling. Children that run one
   after another still reuse one bundle. After `stop_unconfirmed` the bundle stays held
   and the next child on that key builds a new one.
+- **Services cache retirement**: a bundle that leaves the cache (replaced while held, deleted,
+  or cleared at `session_start`) has its model runtime disposed once no child holds it, so no
+  new OAuth refresh starts on it. On `session_shutdown` the cache is closed and every bundle is
+  retired the same way; when the reason is `quit`, the handler also waits (at most 2 seconds)
+  for credential writes still in progress, in parallel with stopping the running children. The
+  bundle of a `stop_unconfirmed` child is not disposed.
 - **Usage**: once a child ends, whatever its outcome, what it consumed is recorded in
   the parent session as usage entries (`pi.appendUsage`): one per provider/model, with
   `kind: "subagent"` and the agent name as `note`. The parent's session totals and

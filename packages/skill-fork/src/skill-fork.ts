@@ -44,6 +44,7 @@ import {
 	type ChildRunContext,
 	type ChildRunManager,
 	type ChildRunTermination,
+	ChildServicesCache,
 	type ChildWebTools,
 	CLAUDE_AGENT_SDK_PACKAGE_ID,
 	childSessionConstructionOptions,
@@ -543,7 +544,8 @@ export function createSkillForkExtension(options?: SkillForkOptions): ExtensionF
 	return (pi) => {
 		let registry: ForkableSkillRegistry | null = null;
 		// Session-scoped cache of isolated services bundles, keyed by (cwd, systemPrompt, extensions).
-		const servicesCache = new Map<string, CachedServices>();
+		// Retired by the shutdown handler below (its bundles' credential writes are waited for on quit).
+		const servicesCache = new ChildServicesCache();
 		// CLI catalog (the parent's packages and local extensions), built lazily
 		// once per session and trust value.
 		const cliEntries = new Map<boolean, Promise<ExtensionCatalogEntry[]>>();
@@ -582,8 +584,9 @@ export function createSkillForkExtension(options?: SkillForkOptions): ExtensionF
 		// throws (stale); recordChildUsage then warns and that record is lost.
 		const recordUsage = (record: UsageRecord): void => pi.appendUsage(record);
 
-		// The parent's shutdown (quit, reload, new, resume, fork) stops the forks it still has running.
-		stopChildRunsOnShutdown(pi, childRuns, (ctx) => ctx.sessionManager.getSessionId());
+		// The parent's shutdown (quit, reload, new, resume, fork) stops the forks it still has running, and
+		// retires the services cache.
+		stopChildRunsOnShutdown(pi, childRuns, (ctx) => ctx.sessionManager.getSessionId(), { servicesCache });
 
 		// Reset registry + services cache on session start (covers reload)
 		pi.on("session_start", (_event, ctx) => {

@@ -18,7 +18,11 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { CachedServices, ChildExtensionsConfig } from "@gigamori/pi-child-session-core";
+import {
+	type ChildExtensionsConfig,
+	ChildServicesCache,
+	retireChildServicesOnShutdown,
+} from "@gigamori/pi-child-session-core";
 import { appendBtwTurn } from "./append.js";
 import { forkBtwTurn, performForkSwitch } from "./fork.js";
 import { runBtwOverlay } from "./overlay.js";
@@ -44,7 +48,9 @@ export interface CreateBtwOptions {
 
 export function createBtwExtension(opts?: CreateBtwOptions): (pi: ExtensionAPI) => void {
 	return (pi: ExtensionAPI): void => {
-		const servicesCache = new Map<string, CachedServices>();
+		// Retires each bundle that leaves it and, on session_shutdown, waits for their credential writes.
+		const servicesCache = new ChildServicesCache();
+		retireChildServicesOnShutdown(pi, servicesCache);
 		pi.on("session_start", () => {
 			servicesCache.clear();
 		});

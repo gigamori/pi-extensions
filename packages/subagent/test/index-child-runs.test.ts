@@ -7,6 +7,7 @@ import subagentExtension from "../src/index.js";
 const state = vi.hoisted(() => ({
 	sessions: [] as any[],
 	promptsEntered: 0,
+	runtimes: [] as any[],
 }));
 
 vi.mock("../src/agents.js", () => ({
@@ -22,7 +23,11 @@ vi.mock("@gigamori/pi-child-session-core", async (importOriginal) => {
 		...core,
 		getChildServices: async (cache: Map<string, any>, opts: any) => {
 			const key = core.buildChildServicesKey(opts.cwd, opts.systemPrompt, opts.extensionIds, opts.projectTrusted, opts.loadSkills);
-			if (!cache.has(key)) cache.set(key, { modelRuntime: {} });
+			if (!cache.has(key)) {
+				const modelRuntime = { dispose: vi.fn(async () => {}), settleCredentialWrites: vi.fn(async () => {}) };
+				state.runtimes.push(modelRuntime);
+				cache.set(key, { modelRuntime });
+			}
 			return cache.get(key);
 		},
 		releaseChildServices: () => {},
@@ -126,6 +131,7 @@ const ctx = {
 beforeEach(() => {
 	state.sessions.length = 0;
 	state.promptsEntered = 0;
+	state.runtimes.length = 0;
 });
 
 afterEach(async () => {
@@ -233,6 +239,28 @@ describe("runs started through the extension", () => {
 		const status = await subagent.execute("call", { operation: "status", runId }, undefined, undefined, ctx);
 		expect(JSON.parse(status.content[0].text.split("\n")[0])).toMatchObject({ state: "stopped", stop: { requestedBy: "parent_shutdown" }, delivery: { state: "parent_gone" } });
 		expect(sendMessage).not.toHaveBeenCalled();
+	});
+
+	it("retire the services cache on shutdown and wait for the credential writes of its bundles on quit", async () => {
+		writeConfig({ stopGraceSeconds: 1 });
+		const { pi, allTools, handlers } = createFakePi();
+		subagentExtension(pi);
+		const subagent = allTools.find((tool) => tool.name === "subagent");
+		await subagent.execute("call", { operation: "start", agent: "worker", task: "hi" }, undefined, undefined, ctx);
+		await vi.waitFor(() => expect(state.promptsEntered).toBe(1));
+		let release!: () => void;
+		state.runtimes[0].dispose.mockImplementation(() => new Promise<void>((resolve) => { release = resolve; }));
+
+		let done = false;
+		const shutdown = Promise.resolve(handlers.get("session_shutdown")![0]!({ type: "session_shutdown", reason: "quit" }, ctx)).then(() => {
+			done = true;
+		});
+		await vi.waitFor(() => expect(state.runtimes[0].dispose).toHaveBeenCalledTimes(1));
+		await new Promise<void>((resolve) => setTimeout(resolve, 50));
+		expect(done).toBe(false);
+		release();
+		await shutdown;
+		expect(done).toBe(true);
 	});
 
 	it("shut down only the runs of the session that ends", async () => {

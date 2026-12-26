@@ -1,3 +1,4 @@
+import { ChildServicesCache } from "@gigamori/pi-child-session-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type AgentToolConfig, registerAgentTool } from "../src/agent-tool.js";
 import { resolvePaths } from "../src/paths.js";
@@ -1199,6 +1200,20 @@ describe("Agent tool when the parent session shuts down", () => {
 		const outcome = await running;
 		expect(outcome).toContain("was stopped before it finished");
 		expect(harness.aborts).toEqual([1]);
+	});
+
+	it("retires the services cache and waits for the credential writes of its bundles on quit", async () => {
+		const { tool, handlers } = captureAgentTool();
+		await callAgent(tool, ctxOfSession("parent-a"));
+		const cache = harness.caches.at(-1) as ChildServicesCache;
+		expect(cache).toBeInstanceOf(ChildServicesCache);
+		const dispose = vi.fn(async () => {});
+		cache.set("key", { modelRuntime: { dispose, settleCredentialWrites: vi.fn(async () => {}) } } as never);
+
+		await handlers.get("session_shutdown")?.({ type: "session_shutdown", reason: "quit" }, ctxOfSession("parent-a"));
+
+		expect(dispose).toHaveBeenCalledTimes(1);
+		expect(cache.size).toBe(0);
 	});
 
 	it("leaves the call of another parent session running", async () => {

@@ -446,6 +446,19 @@ describe("skill-fork runs on the core run manager", () => {
 		expect((await theirs).content[0].text).toContain("ok");
 	});
 
+	it("retires the services cache when the parent shuts down on quit", async () => {
+		const dispose = vi.fn(async () => {});
+		state.runtime = { dispose, settleCredentialWrites: vi.fn(async () => {}) };
+		await toolResult(readEvent(), ctx);
+		expect(state.servicesBuilt).toBe(1);
+		expect(dispose).not.toHaveBeenCalled();
+
+		await handlersByName.get("session_shutdown")({ type: "session_shutdown", reason: "quit" }, ctx);
+
+		expect(dispose).toHaveBeenCalledTimes(1);
+		expect(state.cache?.size).toBe(0);
+	});
+
 	it("builds its own manager from the host's settings when none is given", async () => {
 		installWith({ stopGraceSeconds: 0.02 });
 		const read = await toolResult(readEvent(), ctx);

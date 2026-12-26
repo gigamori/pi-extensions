@@ -40,6 +40,7 @@ import {
 	type ChildRunExecution,
 	type ChildRunSession,
 	type ChildRunTermination,
+	ChildServicesCache,
 	childSessionConstructionOptions,
 	createChildRunManager,
 	createChildSessionManager,
@@ -289,18 +290,18 @@ function formatClock(epochMs: number): string {
 }
 
 export function registerAgentTool(pi: ExtensionAPI, config: AgentToolConfig): void {
-	const servicesCache = new Map<string, CachedServices>();
+	const servicesCache = new ChildServicesCache();
 	// D7: provider -> epoch ms until which later calls skip it; shared by every agent.
 	const providerCooldowns = new Map<string, number>();
 	// nonblocking-subagent D9: the core's run manager owns each call as a run; its limit is the largest deadline that decision allows.
 	const childRuns = createChildRunManager({ timeoutSeconds: MAX_AGENT_TOOL_TIMEOUT_MS / 1000 });
-	// The parent's shutdown stops the calls it still has running.
-	stopChildRunsOnShutdown(pi, childRuns, (ctx) => ctx.sessionManager.getSessionId());
+	// The parent's shutdown stops the calls it still has running, and retires the services cache.
+	stopChildRunsOnShutdown(pi, childRuns, (ctx) => ctx.sessionManager.getSessionId(), { servicesCache });
 	// A child's consumption counts in the calling session's totals. A `pi` left behind by a session
 	// replacement throws (stale); recordChildUsage then warns and that record is lost.
 	const recordUsage = (record: UsageRecord): void => pi.appendUsage(record);
 
-	// D-9: the child services cache lives for one session (getChildServices' own contract).
+	// D-9: the child services cache lives for one session (getChildServices' own contract); the shutdown handler above retires it.
 	pi.on("session_start", () => {
 		servicesCache.clear();
 		providerCooldowns.clear();

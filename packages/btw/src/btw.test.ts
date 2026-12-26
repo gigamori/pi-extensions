@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { ChildServicesCache } from "@gigamori/pi-child-session-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBtwExtension } from "./btw.js";
 import { buildSlugInjection, detectAndStripSlugs } from "./rolemode.js";
@@ -231,6 +232,32 @@ describe("/btw command handler", () => {
 		expect(params).toEqual({ question: "what is 1+1?" });
 		expect(calledSignal).toBe(signal);
 		expect(calledEvents).toBe(events);
+	});
+
+	it("retires the side sessions' services when the session shuts down on quit", async () => {
+		overlay.runBtwOverlay.mockResolvedValue({ action: "dismiss" });
+		const events = new Map<string, (event: unknown, ctx: unknown) => unknown>();
+		const pi: any = {
+			on: vi.fn((event: string, handler: (event: unknown, ctx: unknown) => unknown) => {
+				events.set(event, handler);
+			}),
+			appendUsage: vi.fn(),
+			registerCommand: vi.fn((_name: string, def: { handler: (args: string, ctx: any) => Promise<void> }) => {
+				events.set("command", def.handler as never);
+			}),
+		};
+		createBtwExtension()(pi);
+		await events.get("command")!("q", makeCtx({ provider: "e2e-faux", id: "faux-1" }));
+		runnerOf()(new AbortController().signal, {});
+		const cache = side.runSideSession.mock.calls[0][2].servicesCache;
+		expect(cache).toBeInstanceOf(ChildServicesCache);
+		const dispose = vi.fn(async () => {});
+		cache.set("key", { modelRuntime: { dispose, settleCredentialWrites: vi.fn(async () => {}) } });
+
+		await events.get("session_shutdown")!({ type: "session_shutdown", reason: "quit" }, {});
+
+		expect(dispose).toHaveBeenCalledTimes(1);
+		expect(cache.size).toBe(0);
 	});
 
 	it("hands a mode slug to the side session and strips it from the question", async () => {

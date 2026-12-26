@@ -8,6 +8,7 @@ import { CONFIG_DIR_NAME, type ExtensionAPI, getAgentDir } from "@earendil-works
 import {
 	buildCliChildExtensionCatalog,
 	type ChildExtensionsConfig,
+	ChildServicesCache,
 	type ChildSessionConfig,
 	type ChildSessionConfigScope,
 	createSwitchableChildRunManager,
@@ -20,7 +21,7 @@ import {
 } from "@gigamori/pi-child-session-core";
 import { resolveSubagentConfig, type SubagentConfig } from "./config.js";
 import { createDelegationContractTool } from "./delegation.js";
-import { type CachedServices, createSubagentTool, resetBridgedWarn } from "./subagent.js";
+import { createSubagentTool, resetBridgedWarn } from "./subagent.js";
 import type { ContextMode, SubagentOptions } from "./types.js";
 
 // Model resolution now lives in the core (M1/M2); same alias→exact→prefix shape.
@@ -136,7 +137,11 @@ export default function (pi: ExtensionAPI) {
 		timeoutSeconds: held.childSession.timeoutSeconds,
 		stopGraceSeconds: held.childSession.stopGraceSeconds,
 	});
-	stopChildRunsOnShutdown(pi, childRuns, (ctx) => ctx.sessionManager.getSessionId());
+	// Session-scoped cache of isolated services bundles, keyed by (cwd, systemPrompt, extensions).
+	// Cleared on session_start (covers reload); staleness across a session is accepted. The shutdown handler
+	// stops the runs and retires the cache (its bundles' credential writes are waited for on quit).
+	const servicesCache = new ChildServicesCache();
+	stopChildRunsOnShutdown(pi, childRuns, (ctx) => ctx.sessionManager.getSessionId(), { servicesCache });
 	const contract = new DelegationContract((env) => {
 		let active: boolean | undefined;
 		try {
@@ -200,10 +205,6 @@ export default function (pi: ExtensionAPI) {
 		},
 	});
 	let options = subagentOptions(held);
-
-	// Session-scoped cache of isolated services bundles, keyed by (cwd, systemPrompt, extensions).
-	// Cleared on session_start (covers reload); staleness across a session is accepted.
-	const servicesCache = new Map<string, CachedServices>();
 
 	// D3/S3: activate-time registration has no live cwd/trust yet, so the catalog
 	// is built from process.cwd() treated as untrusted. session_start
