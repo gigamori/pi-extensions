@@ -799,8 +799,9 @@ wants its own routing declares both the model and the extension that registers i
 - **Services cache retirement**: a bundle that leaves the cache (replaced while held, deleted,
   or cleared at `session_start`) has its model runtime disposed once no child holds it, so no
   new OAuth refresh starts on it. On `session_shutdown` the cache is closed and every bundle is
-  retired the same way; when the reason is `quit`, the handler also waits (at most 2 seconds)
-  for credential writes still in progress, in parallel with stopping the running children. The
+  retired the same way; when the reason is `quit`, the handler also waits for credential writes
+  still in progress: the wait starts in parallel with stopping the running children, and lasts at
+  most 2 seconds after the stop has finished. The
   bundle of a `stop_unconfirmed` child is not disposed.
 - **Usage**: once a child ends, whatever its outcome, what it consumed is recorded in
   the parent session as usage entries (`pi.appendUsage`): one per provider/model, with

@@ -329,8 +329,9 @@ Arguments are parsed with shell-style quoting (single and double quotes group to
   A bundle that leaves the cache (replaced, deleted, or cleared at `session_start`) has its
   model runtime disposed once no fork holds it, so no new OAuth refresh starts on it. On
   `session_shutdown` the cache is closed and every bundle is retired the same way; when the
-  reason is `quit`, the shutdown also waits (at most 2 seconds) for credential writes still in
-  progress, in parallel with stopping the running forks.
+  reason is `quit`, the shutdown also waits for credential writes still in progress: the wait
+  starts in parallel with stopping the running forks, and lasts at most 2 seconds after the stop
+  has finished.
   Forks that run one after another still reuse one bundle.
 - **Delivery**: on the `input` path the result is sent to the host as a
   `skill-fork-result` custom message (with `sessionLineage` in its details). If that
