@@ -6,7 +6,6 @@
 	},
 	"description": "Shared core for pi in-process isolated child sessions: model resolution, execution profiles, child services, lineage, tool clamp, stale-safe result delivery",
 	"type": "module",
-	"keywords": ["pi-package"],
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
 	"exports": {
