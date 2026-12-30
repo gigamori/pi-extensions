@@ -77,7 +77,7 @@ The workspace file is laid over the user file: a server replaces the server of t
 
 A decision server declared in `models.json` is registered by pi; this extension registers nothing for it.
 
-For each entry of the older `servers`, a native provider (as pi's built-in llama.cpp provider) whose models are classifiers of the `typesafe-system-one` API with base URL `<url>/v1`, so requests go to `<url>/v1/systemone`. The providers are registered at `session_start`, once project trust is decided, and removed at `session_shutdown`. If a provider with the same id already exists, a warning asks you to rename the server. An entry whose name `models.json` declares is skipped, so the id is not registered twice.
+For each entry of the older `servers`, a native provider (as pi's built-in llama.cpp provider) whose models are classifiers of the `typesafe-system-one` API with base URL `<url>/v1`, so requests go to `<url>/v1/systemone`. The providers are registered at `session_start`, once project trust is decided. Sessions that run on one model runtime share them: a provider is kept while a running session holds its server, as that session read it at its last `session_start`, and is removed at the `session_shutdown` of the last such session. If a provider with the same id already exists, a warning asks you to rename the server; while the ids clash, closing one session can remove the provider from the others. An entry whose name `models.json` declares is skipped, so the id is not registered twice.
 
 ## Using a decision model from an extension
 

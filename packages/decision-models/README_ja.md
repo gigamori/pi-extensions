@@ -77,7 +77,7 @@ workspace のファイルが user のファイルに重なります。server は
 
 `models.json` に宣言した decision サーバは pi が登録します。この拡張は、それについては何も登録しません。
 
-従来の `servers` の項目ごとに、native の provider（pi 組み込みの llama.cpp provider と同じ形）を登録します。モデルは api `typesafe-system-one`、base URL `<url>/v1` の classifier で、要求は `<url>/v1/systemone` に届きます。provider は、project の信頼が決まった後の `session_start` で登録し、`session_shutdown` で外します。同じ id の provider がすでにあれば、server の名前を替えるよう警告します。`models.json` が宣言している名前の項目は飛ばすので、同じ id を二重に登録することはありません。
+従来の `servers` の項目ごとに、native の provider（pi 組み込みの llama.cpp provider と同じ形）を登録します。モデルは api `typesafe-system-one`、base URL `<url>/v1` の classifier で、要求は `<url>/v1/systemone` に届きます。provider は、project の信頼が決まった後の `session_start` で登録します。1 つの model runtime で動くセッションは provider を共有します。server を持つセッション（直近の `session_start` で読んだ設定にその server があるもの）が動いている間は provider を残し、そのような最後のセッションの `session_shutdown` で外します。同じ id の provider がすでにあれば、server の名前を替えるよう警告します。id が重なっている間は、1 つのセッションを閉じると、ほかのセッションから provider が消えることがあります。`models.json` が宣言している名前の項目は飛ばすので、同じ id を二重に登録することはありません。
 
 ## 拡張から decision model を使う
 

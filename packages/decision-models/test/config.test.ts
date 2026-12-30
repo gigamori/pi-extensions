@@ -78,7 +78,11 @@ const startSession = (options: Parameters<typeof createDecisionModelsExtension>[
 		{
 			cwd,
 			isProjectTrusted: () => true,
-			modelRegistry: { getProvider: () => undefined, getRegisteredNativeProvider: () => undefined },
+			modelRegistry: {
+				getProvider: () => undefined,
+				getRegisteredNativeProvider: () => undefined,
+				getRegisteredProviderIds: () => [],
+			},
 		},
 	);
 	return fake.registered;

@@ -5,8 +5,10 @@
  *
  * Providers are registered at `session_start`, not in the factory: the factory runs before
  * project trust is decided and has no `ctx`, so it cannot tell whether the workspace file
- * may be read. They are removed at `session_shutdown`, so a server dropped from the
- * configuration does not linger after `/reload`.
+ * may be read. Sessions can share one ModelRuntime, so each provider records the sessions
+ * that list its server. A session gives up its hold at `session_shutdown`, and the provider is
+ * removed when no live session on the runtime holds it, so a server dropped from the
+ * configuration does not linger once every session that listed it has reloaded or closed.
  */
 
 import {
@@ -15,6 +17,7 @@ import {
 	type ExtensionCommandContext,
 	type ExtensionContext,
 	getAgentDir,
+	type ModelRegistry,
 } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { type DecisionResolveCause, resolveDecisionModel } from "./classify.js";
@@ -37,7 +40,14 @@ import {
 	type WriteDecisionServerOptions,
 	writeDecisionServerToModelsJson,
 } from "./models-json.js";
-import { createDecisionServerProvider, isDecisionServerProvider } from "./provider.js";
+import {
+	createDecisionServerProvider,
+	isDecisionServerProvider,
+	isHeld,
+	type ProviderHolder,
+	providerHolders,
+	withHolders,
+} from "./provider.js";
 import { collectDecisionRoles, type DecisionRole, type DecisionRoleEntry, listDecisionRoles } from "./roles.js";
 import { checkDecisionServer } from "./server-check.js";
 
@@ -82,14 +92,26 @@ export function createDecisionModelsExtension(options: DecisionModelsExtensionOp
 						warn,
 					});
 
-		let registered: string[] = [];
-		const unregisterAll = () => {
-			for (const name of registered) pi.unregisterProvider(name);
-			registered = [];
+		let held: Array<{ holders: Set<ProviderHolder>; holder: ProviderHolder }> = [];
+		const release = (): boolean => {
+			const had = held.length > 0;
+			for (const { holders, holder } of held) holders.delete(holder);
+			held = [];
+			return had;
+		};
+		const removeUnheld = (registry: ModelRegistry): number => {
+			let removed = 0;
+			for (const id of registry.getRegisteredProviderIds()) {
+				const provider = registry.getRegisteredNativeProvider(id);
+				const holders = providerHolders(provider);
+				if (!holders || isHeld(id, provider, holders)) continue;
+				pi.unregisterProvider(id);
+				removed++;
+			}
+			return removed;
 		};
 
 		pi.on("session_start", (_event, ctx) => {
-			unregisterAll();
 			// A decision server declared in models.json is registered by pi itself. An older
 			// `servers` entry of the same name is skipped, so models.json wins.
 			const modelsFile = modelsJsonPath(agentDir());
@@ -103,6 +125,9 @@ export function createDecisionModelsExtension(options: DecisionModelsExtensionOp
 				}
 			}
 			const oldServers = registrableServers(readConfig(ctx), warn);
+			// Only after the reads: if one throws, the earlier holds stay. No await from here to the
+			// end, so no other session sees a gap.
+			release();
 			if (oldServers.length > 0) {
 				warn(
 					`"servers" is deprecated: declare decision servers in ${modelsFile} as "type": "classifier" entries${options.command === false ? "" : " (/decision-models, Move servers to models.json moves them)"}.`,
@@ -119,13 +144,23 @@ export function createDecisionModelsExtension(options: DecisionModelsExtensionOp
 						`server "${server.name}": a provider with this id already exists; rename the server so they do not clash.`,
 					);
 				}
-				pi.registerProvider(createDecisionServerProvider(server));
-				registered.push(server.name);
+				// The new object takes over the holds on the one it replaces.
+				const current = ctx.modelRegistry.getRegisteredNativeProvider(server.name);
+				const holders = providerHolders(current) ?? new Set<ProviderHolder>();
+				pi.registerProvider(withHolders(createDecisionServerProvider(server), holders));
+				holders.add(ctx);
+				held.push({ holders, holder: ctx });
 			}
+			removeUnheld(ctx.modelRegistry);
 		});
 
-		pi.on("session_shutdown", () => {
-			unregisterAll();
+		pi.on("session_shutdown", (_event, ctx) => {
+			const released = release();
+			// Removing a provider makes pi read models.json again. A shutdown that only gave up a
+			// hold does it here, so /reload still picks up a server that was moved there by hand.
+			if (removeUnheld(ctx.modelRegistry) === 0 && released) {
+				void ctx.modelRegistry.refresh({ allowNetwork: false });
+			}
 		});
 
 		registerDecisionModelTool(pi, readConfig);
