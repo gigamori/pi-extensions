@@ -52,6 +52,13 @@ async function resolve(tool: ReturnType<typeof setup>["tool"], ctx: ExtensionCon
 }
 
 describe("delegation_contract request.thinking", () => {
+	it("declares model, effort and thinking as the string fields of the request schema", () => {
+		const { tool } = setup(true);
+		const fields = (tool.parameters as any).properties.request.properties;
+		expect(Object.keys(fields).sort()).toEqual(["effort", "model", "thinking"]);
+		expect(fields).toMatchObject({ model: { type: "string" }, effort: { type: "string" }, thinking: { type: "string" } });
+	});
+
 	it("exposes thinking in the request schema with the shared level vocabulary", () => {
 		const { tool } = setup(true);
 		const thinking = (tool.parameters as any).properties.request.properties.thinking;
