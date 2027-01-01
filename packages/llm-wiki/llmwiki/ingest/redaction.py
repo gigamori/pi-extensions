@@ -51,6 +51,37 @@ class RedactionResult:
     count: int = 0
 
 
+# --- `name = value` secrets ------------------------------------------------
+# The match starts at the key word, so words joined in front of it (DB_PASSWORD,
+# clientSecret) need no pattern and stay in the text. Words joined behind it with
+# `_` or `-` (API_KEY_PROD) belong to the name, unless the last one says that the
+# value is something else (TOKEN_URL).
+_NAME = (
+    r"(?:api[_-]?key|secret(?:[_-]?(?:access[_-]?)?key)?|token|passwd|password)"
+    r"(?!(?:[_-][A-Za-z0-9]+){0,3}[_-]"
+    r"(?:url|uri|endpoint|type|name|path|file|dir|policy|field|header|expir(?:y|es|ation))"
+    r"(?![A-Za-z0-9_-]))"
+    r"(?:[_-][A-Za-z0-9]+){0,4}"
+)
+# `\\*` before a quote: JSON inside a JSON string, as in the tool calls of a transcript.
+_ASSIGN = r"\\*[\"']?\s*(?::=|=>|={1,3}|:(?!:))"
+# Values that are not the secret itself: a variable reference, a template, a bracketed
+# note, a URL (a password inside a URL has its own pattern).
+_LITERAL = r"(?![(\[{|*]|\$[({A-Za-z_]|[A-Za-z][A-Za-z0-9+.\-]*://)"
+_VALUE = (
+    r"(?:"
+    # quoted, on the same line; may hold spaces
+    r"[ \t]*\\*\"" + _LITERAL + r"[ !#-~]{8,}\""
+    r"|[ \t]*\\*'" + _LITERAL + r"[ -&(-~]{8,}'"
+    # unquoted, on the same line: printable ASCII except quotes and angle brackets,
+    # without closing punctuation at the end
+    r"|[ \t]*\\*[\"'`]?" + _LITERAL +
+    r"[!#-&(-;=?-_a-~]{7,}[!#-&+\--9=?-Z^_a-z~]\\*[\"'`]?"
+    # on the next line, unless that line is an assignment of its own
+    r"|\s*(?![A-Za-z0-9_.\-]+[\"']?\s*[:=])['\"]?[A-Za-z0-9\-._~+/]{8,}['\"]?"
+    r")"
+)
+
 # --- secret patterns (conservative) ---------------------------------------
 # Each entry: (kind, compiled regex). Order matters only for overlapping spans;
 # we apply them sequentially, longest-token classes first.
@@ -76,14 +107,12 @@ _SECRET_PATTERNS: list[tuple[str, re.Pattern]] = [
     ),
     # Bearer / Authorization header values
     ("secret", re.compile(r"(?i)\bBearer\s+[A-Za-z0-9\-._~+/]{16,}=*")),
-    # Generic key=value secret assignments (api_key, secret, token, password)
-    (
-        "secret",
-        re.compile(
-            r"(?i)\b(?:api[_-]?key|secret|token|passwd|password)\b\s*[:=]\s*"
-            r"['\"]?[A-Za-z0-9\-._~+/]{8,}['\"]?"
-        ),
-    ),
+    ("secret", re.compile(
+        r"(?i)\bAuthorization\\*[\"']?\s*[:=]\s*\\*[\"']?Basic\s+[A-Za-z0-9+/]{8,}={0,2}")),
+    # user:password in a URL; the scheme and the host stay
+    ("secret", re.compile(r"(?<=://)[^\s/:@\"'`<>«»]*:[^\s/\"'`<>«»]+(?=@)")),
+    # Generic name = value assignments (api_key, secret, token, password)
+    ("secret", re.compile(r"(?i)" + _NAME + _ASSIGN + _VALUE)),
 ]
 
 # --- absolute-path patterns ------------------------------------------------

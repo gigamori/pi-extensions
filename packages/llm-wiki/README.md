@@ -7,7 +7,7 @@ This README is for developers of the package. To learn how to use llm-wiki, read
 ## Common layer provenance
 
 - Source: `ai-agent-toolkit/plugins/llm-wiki/`, the Claude Code plugin ("CC" in this README).
-- Pin: CC commit `1057062`, set as `_SYNC_REF` in `scripts/check_copy_rule.py`.
+- Pin: CC commit `09fa7b2`, set as `_SYNC_REF` in `scripts/check_copy_rule.py`.
 - Copied from CC: the Python layer (`llmwiki/`, `bin/`, `templates/`, `tests/`, `pyproject.toml`,
   `uv.lock`). "Copy rule" below says how, and lists the files that differ.
 - Written for pi: everything in `src/`. CC's `skills/`, `agents/` and `hooks/` are not copied; what
@@ -49,7 +49,7 @@ forward and may be edited directly.
 source of truth for which files are tier B (`ADAPTED_FILES`) or tier C (`EXCLUDED_CODE_FILES`);
 the tables below are a human-readable mirror of that manifest, not the other way around —
 if they ever disagree, the test wins and the tables are stale. The test compares against a
-**pinned commit** (`_SYNC_REF`, currently `1057062`) rather than upstream's live `main`, so it
+**pinned commit** (`_SYNC_REF`, currently `09fa7b2`) rather than upstream's live `main`, so it
 stays green between deliberate re-copies instead of failing on every unrelated upstream commit;
 running it requires `LLMWIKI_CC_UPSTREAM_DIR` pointed at the **plugin directory** inside a local
 clone of `ai-agent-toolkit` — i.e. `<clone>/plugins/llm-wiki`, not the clone root (unset, not a

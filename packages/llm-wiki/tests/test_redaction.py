@@ -1,3 +1,7 @@
+import time
+
+import pytest
+
 from llmwiki.ingest import redaction
 
 
@@ -161,3 +165,79 @@ def test_flag_preview_no_raw_bytes_two_winpaths_same_line():
     for f in r.flags:
         assert "alice" not in f.preview
         assert "bob" not in f.preview
+
+@pytest.mark.parametrize("text", [
+    "DB_PASSWORD=hunter2hunter2",
+    "export OPENAI_API_KEY=hunter2hunter2",
+    "AWS_SECRET_ACCESS_KEY = hunter2hunter2",
+    "API_KEY_PROD=hunter2hunter2",
+    "client_secret: hunter2hunter2",
+    "clientSecret: 'hunter2hunter2'",
+    "my-secret-key: hunter2hunter2",
+    "?access_token=hunter2hunter2&x=1",
+    '{"password": "hunter2hunter2"}',
+    '{"db_password":"hunter2hunter2","x":1}',
+    r'{\"password\": \"hunter2hunter2\"}',
+    "{'api_key': 'hunter2hunter2'}",
+    "'password' => 'hunter2hunter2'",
+    'password := "hunter2hunter2"',
+    "password: `hunter2hunter2`",
+    '"password": "hunter2 hunter2"',
+    "PASSWORD=P@ss!hunter2",
+    "postgres://user:hunter2@host/db",
+    "redis://:hunter2@host:6379/0",
+    "https://user:p@hunter2@host/x",
+    "DB_PASSWORD=\nAPI_TOKEN=hunter2hunter2",
+])
+def test_masks_named_and_url_secrets(text):
+    r = redaction.redact(text)
+    assert "hunter2" not in r.text
+    assert redaction.PH_SECRET in r.text
+    assert all("hunter2" not in f.preview for f in r.flags)
+    assert redaction.redact(r.text).text == r.text
+
+
+def test_masks_basic_authorization_header():
+    for text in ("Authorization: Basic dXNlcjpwYXNzd29yZA==",
+                 '"Authorization": "Basic dXNlcjpwYXNzd29yZA=="'):
+        assert "dXNlcjpw" not in redaction.redact(text).text
+
+
+def test_name_and_url_host_around_a_secret_stay():
+    assert redaction.redact("DB_PASSWORD=hunter2hunter2").text == (
+        "DB_" + redaction.PH_SECRET)
+    assert redaction.redact("postgres://user:hunter2@host/db").text == (
+        "postgres://" + redaction.PH_SECRET + "@host/db")
+
+
+@pytest.mark.parametrize("text", [
+    "DB_PASSWORD=$DB_PASSWORD_PROD",
+    "token=${{ secrets.NPM_TOKEN }}",
+    "password: (optional)",
+    "password: <your-password>",
+    "API key: https://example.com/keys",
+    "TOKEN_URL=https://auth.example.com/token",
+    "token_endpoint: https://auth.example.com/token",
+    "secret_name: my-app-secret",
+    "max_tokens: 100000000",
+    "the secretary: abcdefghijkl",
+    "Token::new_something()",
+    "connect(apiKey: string): void",
+    "token: セッションを識別する文字列です",
+    "http://localhost:3000",
+    "https://example.com:8080/path",
+    "ssh://git@host:22/x",
+    "git@github.com:me/repo.git",
+])
+def test_passthrough_text_near_secret_names(text):
+    r = redaction.redact(text)
+    assert r.count == 0
+    assert r.text == text
+
+
+def test_secret_patterns_stay_linear_on_long_input():
+    for unit in ("a", "token_", "token-a", "secret: (", "://a:", '"password": "a" '):
+        text = unit * (200_000 // len(unit))
+        start = time.perf_counter()
+        redaction.redact(text)
+        assert time.perf_counter() - start < 5, unit
