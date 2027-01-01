@@ -70,7 +70,7 @@
   unchanged. That copy was pinned to `b6e7fc5` specifically — see
   `scripts/check_copy_rule.py`'s `_SYNC_REF` — not whatever is on
   upstream `main` at any given time; bump both together on the next deliberate re-copy.
-  (The pin has since moved to `7b9eeab` — see the pin-bump entries below.)
+  (The pin has since moved to `1057062` — see the pin-bump entries below.)
 - **b3-followup port (2026-07-30, still at `b6e7fc5`)** — a copy-rule audit (WP-B″)
   found 5 CC-side test files with no pi counterpart; classification (grepping pi's
   suite for each CC test's target symbols/behavior) showed 4 were genuinely
@@ -395,6 +395,24 @@
   the 12 new `src/command-surface.test.ts` cases were red before the prompt edits and green
   after; `check-exemption-charset.ts --strict` rc 0. Python 3.12.11 (CC's spec checked `..`
   inside a glob on 3.11.13 only; the driver's anchor split keeps `..` out of `pathlib`).
+
+- **Pin bump: `7b9eeab` → `1057062`** (2027-01-01) — three CC commits (`ca709ca`, `e120c43`, `1057062`),
+  routed here by a sibling handoff. In the copy-rule dirs:
+  - Re-copied bit-for-bit (tier A, 4 files): `llmwiki/core/config_resolver.py` (comments and one docstring:
+    `override_scope` is INERT), `templates/.gitignore` (adds `.llmwiki.toggle.d/` and `.llmwiki.offer.d/`),
+    `templates/SCHEMA.md` (`override_scope` INERT; `write_mode=implicit` is announced by each run, not at session
+    start; the list of confirmations that `write_mode` does not switch) and `tests/test_wiki_init.py` (one test
+    comparing the shipped `.gitignore` with the state names in the code).
+  - `tests/test_marker_hook.py` (tier C) is not changed: CC's change is the message of an assertion that pi's file
+    does not carry. `tests/test_skill_command_surface.py` stays excluded; its new pin has a pi-native case in
+    `src/command-surface.test.ts` (the `/wiki-file` override entry under "`/wiki-file` range" below).
+  - `/wiki-init` copies the templates into new wikis only. An existing wiki keeps its own `SCHEMA.md` and
+    `.gitignore`.
+
+  Measured: `check_copy_rule.py` against `1057062` → 117 pi-side files, 113 compared, 4 excluded (tier C),
+  7 adapted (tier B), exit 0 (same counts as at `7b9eeab`). Package suite (pytest, `uv run --frozen --group dev
+  pytest -q tests`) 1558 → 1559 passed, 4 skipped, and the same 1559 in `LLMWIKI_CC_UPSTREAM_DIR` opt-in mode.
+  Python 3.12.11.
 
 - **Pin bump: `1d7e8f8` → `7b9eeab`** (2026-12-11) — CC removed every legacy-format read path, in two commits that
   reach the copy-rule dirs (`af871aa` "Drop legacy-format read paths", `7b9eeab` "Drop leftover compat shims";
@@ -728,7 +746,7 @@ forward and may be edited directly.
 source of truth for which files are tier B (`ADAPTED_FILES`) or tier C (`EXCLUDED_CODE_FILES`);
 the tables below are a human-readable mirror of that manifest, not the other way around —
 if they ever disagree, the test wins and the tables are stale. The test compares against a
-**pinned commit** (`_SYNC_REF`, currently `7b9eeab`) rather than upstream's live `main`, so it
+**pinned commit** (`_SYNC_REF`, currently `1057062`) rather than upstream's live `main`, so it
 stays green between deliberate re-copies instead of failing on every unrelated upstream commit;
 running it requires `LLMWIKI_CC_UPSTREAM_DIR` pointed at the **plugin directory** inside a local
 clone of `ai-agent-toolkit` — i.e. `<clone>/plugins/llm-wiki`, not the clone root (unset, not a

@@ -2,7 +2,10 @@ import subprocess
 
 import pytest
 
+from llmwiki.core import note_offer, wiki_toggle
+from llmwiki.ingest import ledger, source_ref_log
 from llmwiki.init import wiki_init
+from llmwiki.write import transaction
 
 
 def test_refuses_to_overwrite_existing_wiki(tmp_path):
@@ -51,6 +54,23 @@ def test_copies_contract_templates(tmp_path):
     assert res.root == root.resolve()
     assert res.scope == "prompt"
     assert not hasattr(res, "parent_repo")
+
+
+def test_shipped_gitignore_covers_the_ephemeral_state_and_keeps_the_ledgers(tmp_path):
+    root = tmp_path / "wiki"
+    wiki_init.init_wiki(root, scope="prompt")
+    lines = (root / ".gitignore").read_text(encoding="utf-8").splitlines()
+    rules = {line.rstrip("/") for line in lines if line and not line.startswith("#")}
+
+    ephemeral = {transaction.LOCK_NAME, transaction.SIDECAR_NAME, transaction.JOURNAL_DIR,
+                 wiki_toggle.TOGGLE_DIRNAME, note_offer.OFFER_DIRNAME, ".qmd"}
+    durable = {ledger.LEDGER_NAME, source_ref_log.SOURCE_REF_LOG_NAME}
+    assert ephemeral <= rules, (
+        f"state that lives for one run or session must stay out of a versioned wiki; "
+        f"missing: {sorted(ephemeral - rules)}")
+    assert not durable & rules, (
+        f"the ledgers are part of the wiki's record and must be versioned with it; "
+        f"ignored: {sorted(durable & rules)}")
 
 
 def test_init_creates_no_nested_git_repo(tmp_path):

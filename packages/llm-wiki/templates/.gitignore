@@ -7,6 +7,10 @@
 # Ephemeral write-ahead undo journal dir (transaction.py). Pre-image backups +
 # per-process journal segments; discarded on commit/rollback, never committed.
 .llmwiki.txn.d/
+# Per-session state: the wiki:on|off toggle (core/wiki_toggle.py) and the notes already
+# offered for filing (core/note_offer.py). Pruned after 7 days, never committed.
+.llmwiki.toggle.d/
+.llmwiki.offer.d/
 # Optional qmd full-text search index (read/qmd_search.py). Project-local index +
 # vectors (can be GBs); rebuilt from wiki/ on demand — never commit it.
 .qmd/

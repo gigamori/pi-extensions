@@ -50,7 +50,7 @@ import sys
 import tokenize
 from pathlib import Path
 
-_SYNC_REF = "7b9eeab"
+_SYNC_REF = "1057062"
 
 _ENV_VAR = "LLMWIKI_CC_UPSTREAM_DIR"
 

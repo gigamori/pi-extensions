@@ -11,7 +11,7 @@ config:
   read_grounding:  implicit    # INERT: no code acts on it; the hook always injects the implicit read-grounding text
   write_mode:      explicit    # explicit|implicit        (empty -> explicit)
   write_autocommit: auto       # INERT: the engine invokes no git; kept for config stability
-  override_scope:  operation   # operation|session        (empty -> operation)
+  override_scope:  operation   # INERT: no code acts on it; a value given to a command applies to that run only
   apply_fanout_k:  10          # touch pages <=K inline, >K -> per-cluster subagent (D23)
   max_count:       100         # max pages a write tx may touch (budget gate, D-a)  (empty -> 100)
   max_bytes:       10485760    # max total write bytes per tx = 10 MiB (budget gate, D-a)  (empty -> 10485760)
@@ -166,7 +166,7 @@ behavior; this page-header check does not parse this schema's config.
 ## 3. config resolution (design §3)
 
 Each axis resolves independently (code):
-1. Prompt-explicit value -> use it (persistence governed by `override_scope`).
+1. Prompt-explicit value -> use it, for that run only (`override_scope` is INERT).
 2. Otherwise the wiki-local `config` value above.
 3. Empty -> built-in default (shown in the frontmatter comments).
 4. Any write-bearing operation declares the resolved value + its source in one
@@ -176,11 +176,13 @@ Each axis resolves independently (code):
    failure to restore the pre-ingest state. No git is invoked (the engine never
    commits; version the wiki yourself if desired).
 6. `write_mode` controls only whether a confirmation is shown before applying
-   (not whether the journal is finalized). `write_mode=implicit` is announced
-   loudly at session start (explicit notice that confirmation is skipped).
-   Two confirmations do not depend on `write_mode`: `/wiki-file --whole-session` always
-   asks for approval before any page is written, and a wiki-query filing whose content had
-   to be produced (Trigger (2)) is shown for approval before it is written.
+   (not whether the journal is finalized). Each run of a write-bearing command that
+   skips it because of `write_mode=implicit` says so.
+   These confirmations do not depend on `write_mode`: `/wiki-file --whole-session` always
+   asks for approval before any page is written; `/wiki-ingest-sessions` asks before a
+   `--refile` and, where it takes `--focus`, when no save target is named; a wiki-query
+   filing whose content had to be produced (Trigger (2)) is shown for approval before it is
+   written; and `/wiki-promote` asks before it moves a page.
 
 > wiki-local config is read by the plugin's own script parsing this frontmatter —
 > it does not depend on the CC settings mechanism.

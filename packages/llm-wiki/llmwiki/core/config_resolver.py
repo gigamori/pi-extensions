@@ -6,7 +6,7 @@
 
 Reads SCHEMA.md YAML frontmatter `config`, applies the 3-tier precedence
 `prompt-explicit > wiki-local config > built-in default` (D4), resolves each axis
-independently (D3), honors override_scope operation|session (D5), and emits the
+independently (D3), parses override_scope operation|session (D5; INERT), and emits the
 one-line resolved-value declaration before a write op (D5 / design §3 step 4).
 
 No PyYAML dependency: the frontmatter `config:` block is a flat key: value map, so
@@ -56,7 +56,8 @@ DEFAULTS: dict[str, str] = {
     "write_mode": "explicit",
     "write_autocommit": "auto",         # INERT: the engine invokes no git; kept for
                                         # config stability (removing would churn AXES).
-    "override_scope": "operation",
+    "override_scope": "operation",      # INERT: no caller reads override_persists; an
+                                        # override applies to one run. Kept for config stability.
     "apply_fanout_k": "10",
     "max_count": "100",
     "max_bytes": "10485760",
@@ -160,7 +161,11 @@ def autocommit_forced(resolutions: dict[str, Resolution]) -> bool:
 
 def override_persists(resolutions: dict[str, Resolution]) -> bool:
     """D5: prompt override is operation-scoped by default; sticky only if
-    override_scope resolved to `session`."""
+    override_scope resolved to `session`.
+
+    INERT: no verb, hook or skill calls this, so an override applies to one run
+    whatever it returns. Retained for config/API stability.
+    """
     return resolutions["override_scope"].value == "session"
 
 
