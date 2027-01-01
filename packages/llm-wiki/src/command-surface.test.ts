@@ -121,6 +121,34 @@ describe("/wiki-file argument fixing", () => {
 	});
 });
 
+describe("/wiki-file takes the axis overrides before the narrowing text", () => {
+	const section = (from: string, to: string): string => {
+		const text = promptText("wiki-file.md");
+		const start = text.indexOf(from);
+		const end = text.indexOf(to, start + from.length);
+		expect(start, from).toBeGreaterThanOrEqual(0);
+		expect(end, to).toBeGreaterThan(start);
+		return flat(text.slice(start, end));
+	};
+
+	it("takes both overrides before what remains becomes narrowing text", () => {
+		const parse = section("## Step 0a", "### Step 0b");
+		const rest = parse.indexOf("What remains in `$ARGUMENTS`");
+		expect(rest).toBeGreaterThanOrEqual(0);
+		for (const token of ["`write_mode=<value>`", "`apply_fanout_k=<K>`"]) {
+			const at = parse.indexOf(token);
+			expect(at, token).toBeGreaterThanOrEqual(0);
+			expect(at, token).toBeLessThan(rest);
+		}
+	});
+
+	it("writes the begin flags only for an override the user gave", () => {
+		expect(section("## Step 1 ", "## Step 2 ")).toContain(
+			"`--write_mode` and `--apply_fanout_k` are present only when `$ARGUMENTS` carried that override",
+		);
+	});
+});
+
 describe("/wiki-ingest-docs never passes --kind", () => {
 	const text = () => promptText("wiki-ingest-docs.md");
 

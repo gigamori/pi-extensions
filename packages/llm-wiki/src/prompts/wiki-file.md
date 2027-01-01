@@ -29,8 +29,9 @@ Three things are FIXED and are never taken from `$ARGUMENTS`:
 
 `$ARGUMENTS` is therefore NEVER a path, and the three values above are never taken from
 it. It may carry four flags: `--last=<N>`, `--whole-session`, `--refile`, and
-`--root <path>`, the wiki-root top override (Q4). Parse and strip `--root` FIRST, then take
-the other three (Step 0a); whatever remains is narrowing text.
+`--root <path>`, the wiki-root top override (Q4), plus the axis overrides `write_mode=...`
+and `apply_fanout_k=...`. Parse and strip `--root` FIRST, then take the other three flags
+and the overrides (Step 0a); whatever remains is narrowing text.
 
 Filing is incremental by construction: the turn ledger drops every turn a prior run
 already owns, so re-running this command without `--refile` files only what is new. The
@@ -141,8 +142,10 @@ and STOP.
 ## Step 0a — Range and narrowing: which of the two flows this run takes
 
 After stripping `--root`, take `--refile` (a bare flag with no value; when it is present,
-Step 1 writes `--refile`) and then the range flag from `$ARGUMENTS`. `--refile` combines
-with every range and with FLOW B. The range is one of:
+Step 1 writes `--refile`), then the axis overrides `write_mode=<value>` and
+`apply_fanout_k=<K>` (Step 1 writes the matching flag for each one given), and then the
+range flag from `$ARGUMENTS`. `--refile` and the overrides combine with every range and
+with FLOW B. The range is one of:
 
 - no range flag → `<exchanges>` is `1`: the default is the last 1 exchange;
 - `--last=<N>` (N a positive integer) → `<exchanges>` is `<N>`;
@@ -155,7 +158,7 @@ a positive integer, stop before Step 0c and report the usage error; nothing was 
 written. An exchange starts at a non-empty user turn of this conversation and
 runs to just before the next one; the code finds the starts (Step 1), you do not count.
 
-What remains in `$ARGUMENTS` after the flags is the narrowing text.
+What remains in `$ARGUMENTS` after the flags and the overrides is the narrowing text.
 
 - **`--whole-session` with narrowing text → FLOW B (Step 0b).** The user is scoping which
   turns of the whole session to file (e.g. `retry-policy の議論だけ`). This needs a turn
@@ -303,7 +306,8 @@ keeps only the last `<exchanges>` exchanges, counted after the cutoff and before
 diff. `--refile` is a bare flag with no value and is not in the lines above: when the user
 passed it, add it right after `--cutoff=last-user`, and never as `--refile=...`; when the
 user did not pass it, leave it out. `--turns` / `--out_dir` are FLOW B only. `--write_mode` and
-`--apply_fanout_k` are optional — leave the flag out entirely when there is no value;
+`--apply_fanout_k` are present only when `$ARGUMENTS` carried that override; never copy a value
+you read from the wiki or the driver into an override. Otherwise leave the flag out entirely:
 `--write_mode=""` is not the same as omitting it.
 
 `<source>` is the bare `session_id` from `[wiki-active]`, never a path (F-14: pi session

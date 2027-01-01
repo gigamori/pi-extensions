@@ -1009,8 +1009,10 @@ approve a decision. (CC marks ten kinds of speaker for its own logs; pi's projec
 `--whole-session` files every turn not filed yet, and `--refile` shows Stage1 again the turns this
 session already owns in the ledger (a bare flag; the ledger records that a turn was shown to Stage1
 once, not that a page came out of it). `--last` with `--whole-session` is a usage error before any
-lock. `--whole-session` always asks first, even under `write_mode=implicit`, and the question is
-asked before `begin` like every pi confirmation. The vendored `templates/SCHEMA.md` says
+lock. `write_mode=...` and `apply_fanout_k=...` are taken out of the arguments before what is left
+becomes the narrowing text, and `begin` receives `--write_mode` / `--apply_fanout_k` only for an
+override the user gave. `--whole-session` always asks first, even under `write_mode=implicit`, and
+the question is asked before `begin` like every pi confirmation. The vendored `templates/SCHEMA.md` says
 `/wiki-file --whole-session` "always asks for approval before any page is written", which holds on
 pi too, but the question differs from CC's: the proposed page list exists only after `begin` has
 taken the lock and asking then would hold `.llmwiki.lock` across the wait, so pi asks over the
