@@ -73,12 +73,13 @@ ADAPTED_FILES = frozenset(
 
 EXCLUDED_CODE_FILES = {
     "tests/test_ingest_driver.py": (
-        "carries pi-specific verification cases (P3 .jsonl auto-kind gate, "
-        "P6 plan-fanout manifest_paths, P5 file-verb byte-budget) ported "
-        "individually instead of the CC content — see README provenance"
+        "carries pi's own versions of the four .jsonl auto-kind gate cases; the "
+        "rest differs in assertion messages and `mkdir(exist_ok=True)`"
     ),
     "tests/test_file_verb.py": (
-        "carries pi-specific test content beyond CC's scope — see README provenance"
+        "assertion messages and one test name differ, and two CC cases are missing "
+        "(test_file_outside_wiki_derived_is_rejected, "
+        "test_file_usage_discloses_wiki_derived_constraint) with no reason recorded"
     ),
     "tests/test_marker_hook.py": (
         "carries pi-specific marker-hook test content"
