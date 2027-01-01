@@ -1,5 +1,7 @@
 # role-mode
 
+This README is for developers of the package. To learn how to use role-mode, read [the role-mode page of the pi-studio manual](https://github.com/gigamori/pi-studio/blob/main/docs/manual/en/role-mode.md) ([Japanese](https://github.com/gigamori/pi-studio/blob/main/docs/manual/ja/role-mode.md)).
+
 A `pi` coding agent extension that lets the user declare a **cognitive mode** and/or a **role** for each turn via colon-prefixed slugs in the prompt. When at least one slug is present, the framework header + active declaration + matching mode rules are injected into the LLM context for that turn only. When no slug is present, **nothing is injected** and the agent behaves exactly as it would without the extension.
 
 `pi` uses the same colon-prefixed slug syntax as the Claude Code version (`mode:plan`, `role:engineer`). The previous slash command form (`/mode plan`, `/role engineer`) has been removed.
@@ -160,6 +162,26 @@ pnpm --filter @gigamori/pi-role-mode run sync-defaults
 ```
 
 The script reads `{_meta,_meta_role,_common,_subagent,ask,discuss,brainstorm,organize,explain,survey,plan,execute,debug,review-process,review-dev,review-doc,auto-survey,auto-plan,auto-execute}.md` from the ai-agent-toolkit checkout's `plugins/role-mode/prompts/modes/` directory. That directory is located relative to the script itself, assuming ai-agent-toolkit is checked out beside the repo containing pi-extensions; set `ROLE_MODE_SRC_DIR` to point elsewhere if it is not. The script outputs them directly into `src/default-modes.yaml` (no slug rewriting — `mode:xxx` references in the source Markdown are preserved as-is). It is a no-op when the regenerated content matches the existing file. Aliases (`debug.aliases = [verify]`, `execute.aliases = [implement]`) are hardcoded in the script because the Claude Code prompts do not encode them.
+
+### Check the upstream user docs on every sync
+
+The Claude Code plugin's README is not copied. It is what the pi-studio manual (`docs/manual/en/role-mode.md` and its `ja/` counterpart) is checked against, so diff it whenever the `# source:` line of `src/default-modes.yaml` changes. `<old>` is the commit in that line before the sync:
+
+```
+git -C <path-to-ai-agent-toolkit> diff <old>..HEAD -- plugins/role-mode/README.md plugins/role-mode/USER_GUIDE.md plugins/role-mode/REFERENCE.md
+```
+
+The range ends at `HEAD`, not at the new `# source:` commit, because that line names the last commit that changed the mode prompts and a README change can come after it. The plugin has only a README today; the other two paths match nothing until it gets them.
+
+Decide for each change in the diff which of these it is:
+
+- to be reflected in the manual
+- not needed, because pi does not have the feature
+- nothing to add, because the manual already says it or only the wording changed
+
+The upstream README describes the Claude Code plugin. Before you put a change in the manual, confirm what pi does in `src/`.
+
+Record the decisions in the commit message of the sync, including when the diff is empty.
 
 ## Bun binary compatibility
 

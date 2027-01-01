@@ -1,5 +1,9 @@
 # @gigamori/pi-taskflow
 
+This README is for developers of the package. To learn how to use taskflow, read
+[the taskflow page of the pi-studio manual](https://github.com/gigamori/pi-studio/blob/main/docs/manual/en/taskflow.md)
+([Japanese](https://github.com/gigamori/pi-studio/blob/main/docs/manual/ja/taskflow.md)).
+
 Pi coding agent extension for project-based task/progress management.
 This package is a faithful TypeScript port of the Claude Code `taskflow`
 plugin. Two behaviors the CC plugin does not have are the `input`
@@ -383,6 +387,31 @@ out of scope, the sync stops before touching `vendor/`; add it to
 Do not hand-edit anything under `vendor/taskflow/`. If the vendored behavior
 needs to change, change the CC plugin and re-vendor. `vendor/.npmignore`
 keeps Python bytecode (`__pycache__/`, `*.pyc`) out of the published package.
+
+### Check the upstream user docs on every re-sync
+
+The CC plugin's user docs are not vendored. They are what the pi-studio manual
+(`docs/manual/en/taskflow.md` and its `ja/` counterpart) is checked against, so
+diff them whenever the `Commit:` in `VENDOR.md` changes. `<old>` is the commit
+recorded before the sync, `<new>` the one recorded after it:
+
+```
+git -C <path-to-ai-agent-toolkit> diff <old>..<new> -- plugins/taskflow/README.md plugins/taskflow/USER_GUIDE.md plugins/taskflow/REFERENCE.md
+```
+
+Decide for each change in the diff which of these it is:
+
+- to be reflected in the manual
+- not needed, because pi does not have the feature
+- nothing to add, because the manual already says it or only the wording changed
+
+The upstream docs describe the Claude Code plugin. Before you put a change in
+the manual, confirm what pi does in the vendored code or in `src/`. A file that
+is new in the range appears in full although most of its text may have moved from
+another file; compare it with the manual directly.
+
+Record the decisions in the commit message of the re-sync, including when the
+diff is empty.
 
 ## License
 

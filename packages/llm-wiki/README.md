@@ -1,5 +1,9 @@
 # llm-wiki pi extension
 
+This README is for developers of the package. To learn how to use llm-wiki, read
+[the llm-wiki page of the pi-studio manual](https://github.com/gigamori/pi-studio/blob/main/docs/manual/en/llm-wiki.md)
+([Japanese](https://github.com/gigamori/pi-studio/blob/main/docs/manual/ja/llm-wiki.md)).
+
 ## Common layer provenance
 
 - Source: `ai-agent-toolkit/plugins/llm-wiki/`
@@ -757,6 +761,27 @@ error — every upstream lookup just comes back empty, so per-file comparisons a
 completeness checks fail with every path listed. A green or red run from that state means nothing
 (measured 2026-08-11). It does not currently check for CC-only files absent from the pi tree (see
 the CC-only census note below).
+
+### Check the upstream user docs whenever `_SYNC_REF` changes
+
+The upstream user docs are not copied. They are what the pi-studio manual
+(`docs/manual/en/llm-wiki.md` and its `ja/` counterpart) is checked against, so diff them whenever
+`_SYNC_REF` changes. `<old>` is its value before the re-copy, `<new>` its value after it:
+
+```
+git -C <path-to-ai-agent-toolkit> diff <old>..<new> -- plugins/llm-wiki/README.md plugins/llm-wiki/USER_GUIDE.md plugins/llm-wiki/REFERENCE.md
+```
+
+Decide for each change in the diff which of these it is:
+
+- to be reflected in the manual
+- not needed, because pi does not have the feature
+- nothing to add, because the manual already says it or only the wording changed
+
+The upstream docs describe the Claude Code plugin. Before you put a change in the manual, confirm
+what pi does in the copied Python code or in `src/` (the commands and skills there are pi's own).
+
+Record the decisions in the commit message of the re-copy, including when the diff is empty.
 
 ### Copy-rule exclusions (CC-environment-specific — never copied)
 
