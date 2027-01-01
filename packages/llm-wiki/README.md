@@ -48,7 +48,8 @@ forward and may be edited directly.
 `pnpm run check:copy-rule`) is the single
 source of truth for which files are tier B (`ADAPTED_FILES`) or tier C (`EXCLUDED_CODE_FILES`);
 the tables below are a human-readable mirror of that manifest, not the other way around —
-if they ever disagree, the test wins and the tables are stale. The test compares against a
+if they ever disagree, the test wins and the tables are stale. An entry whose file is identical to
+upstream is a violation too: remove it from the manifest and the table. The test compares against a
 **pinned commit** (`_SYNC_REF`, currently `09fa7b2`) rather than upstream's live `main`, so it
 stays green between deliberate re-copies instead of failing on every unrelated upstream commit;
 running it requires `LLMWIKI_CC_UPSTREAM_DIR` pointed at the **plugin directory** inside a local
@@ -114,9 +115,9 @@ this classification stays exhaustive against future upstream additions.
 These files' **code is bit-for-bit identical** to upstream; only comments or docstrings were
 reworded. Two rationales appear here: pointing at pi's own spec doc instead of CC's, and — added
 in the 2026-08-08 `fa698e5` census — dropping sentences CC wrote *about* pi when it absorbed pi's
-shared-core changes in `0a0e33a`. Those sentences ("CC has no shellReview", "Synced into this repo
-as shared-core parity", a `pi-side` qualifier) describe pi from the outside and carry no
-information for a pi reader, so pi keeps its original wording.
+shared-core changes in `0a0e33a`. Those sentences ("CC has no shellReview", a `pi-side`
+qualifier) describe pi from the outside and carry no information for a pi reader, so pi keeps its
+original wording.
 `scripts/check_copy_rule.py` enforces the boundary via `tokenize` (comments and
 docstring-position strings stripped before comparison) — if a change here ever touches executable
 code, that check fails.
@@ -127,9 +128,6 @@ code, that check fails.
 | `llmwiki/core/wiki_root_resolver.py` | One docstring: CC qualifies the E2E as `pi-side`, which is redundant inside pi's own tree. |
 | `llmwiki/ingest/cc_log_project.py` | One comment: design-doc reference path (`_projects/llm-wiki/...` → `_projects/pi-extensions-dev/...`). |
 | `llmwiki/ingest/ingest_driver.py` | `SYNC CONTRACT` comment block: dropped two CC-only sync points (`skills/inspect-cc-log`, `skills/revert` — pi has neither), reworded the canonical-copy note, updated the design-doc reference path. |
-| `tests/test_cc_paths.py` | Module docstring: design-doc reference path. |
-| `tests/test_cli_exit_codes.py` | One comment sentence CC appended when syncing this test in from pi: "Synced into this repo as shared-core parity (CC itself has no bashReview)." — true of CC's copy, not of pi's. |
-| `tests/test_session_plan.py` | One comment block: design-doc reference path (also reorders a docstring bullet list back to upstream's order — that reorder was migration noise, not a deliberate adaptation, and was reverted). |
 
 ### Intentionally divergent code (tier C — excluded from bit-for-bit comparison)
 
@@ -138,9 +136,6 @@ upstream counterpart, but the **code itself** is deliberately different — not 
 
 | Path | Why the code differs |
 |---|---|
-| `tests/test_ingest_driver.py` | Carries pi's own versions of the four `.jsonl` auto-kind gate cases, which put the source file outside the wiki root. The rest differs in assertion messages and `mkdir(exist_ok=True)`. |
-| `tests/test_file_verb.py` | Assertion messages and one test name differ. Two CC cases are missing, with no reason recorded: `test_file_outside_wiki_derived_is_rejected` and `test_file_usage_discloses_wiki_derived_constraint`. |
-| `tests/test_marker_hook.py` | Carries pi-specific marker-hook test content. Found undocumented during the 2026-07-30 WP-B″ census; this is its first recorded entry anywhere. |
 | `tests/test_generate_wiki_view.py` | b3-followup (2026-07-30): gained 4 exit-code test functions merged in from CC's `tests/test_view_exit_codes.py` (`--serve` omitted / bad argv / `--help` / port-in-use). Was bit-for-bit before this merge — CC's 5th scenario (no-marker → rc2) was already covered here as `test_marker_absent_errors`, so this file absorbed the rest instead of a separate file being added. |
 
 ## Prerequisite

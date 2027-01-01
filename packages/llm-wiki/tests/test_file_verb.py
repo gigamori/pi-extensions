@@ -83,12 +83,12 @@ def test_file_redacts_secret_in_page_and_flags(monkeypatch, capsys, tmp_path):
                         "wiki/derived/leak.md", "Leak", body)
     assert rc == 0
     page = (tmp_path / "wiki" / "derived" / "leak.md").read_text(encoding="utf-8")
-    assert secret not in page, "the secret is masked in the filed page"
+    assert secret not in page, "an AWS-key-shaped literal is masked in the page, not merely flagged"
     assert redaction.PH_SECRET in page
-    assert "redaction-flags:" in out, "redaction is surfaced to the human gate, not applied silently"
+    assert "redaction-flags:" in out
 
 
-def test_file_redaction_flags_bounded_at_100_matches(monkeypatch, capsys, tmp_path):
+def test_file_redaction_flag_previews_cap_at_20_and_report_true_total(monkeypatch, capsys, tmp_path):
     root = _make_wiki(tmp_path)
     body = "\n".join(f"key line {i}: AKIA{'A' * 16}" for i in range(100))
     rc, out = _run_file(monkeypatch, capsys, root,
@@ -98,6 +98,22 @@ def test_file_redaction_flags_bounded_at_100_matches(monkeypatch, capsys, tmp_pa
     line_previews = [ln for ln in out.splitlines() if ln.startswith("  [line ")]
     assert len(line_previews) == 20
     assert "flags_total=100" in out
+
+
+def test_file_outside_wiki_derived_is_rejected(monkeypatch, capsys, tmp_path):
+    root = _make_wiki(tmp_path)
+    monkeypatch.setattr("sys.stdin", io.StringIO("body"))
+    with pytest.raises(WriteRejected):
+        cli.main(["file", root, "wiki/not-derived.md", "Outside"])
+    out = capsys.readouterr().out
+    assert "REJECTED" in out
+
+
+def test_file_usage_discloses_wiki_derived_constraint(capsys):
+    rc = cli.main(["file", "only-root"])
+    assert rc == cli.EX_USAGE
+    err = capsys.readouterr().err
+    assert "wiki/derived/" in err
 
 
 def test_file_tiny_max_bytes_rejects_budget(monkeypatch, capsys, tmp_path):

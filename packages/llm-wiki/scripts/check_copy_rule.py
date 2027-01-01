@@ -14,6 +14,9 @@ a copy of the CC upstream (`ai-agent-toolkit/plugins/llm-wiki/`) in three tiers:
   - tier C: intentionally different code — excluded from comparison, but the
     exclusion itself is enforced, so a file cannot silently drift onto the list
 
+A tier B or C entry that is identical to upstream is a finding: remove the entry
+so the file goes back to tier A. Otherwise it could drift again unnoticed.
+
 This module is the single manifest. The README's tables mirror it, not the other
 way around; update both when either changes.
 
@@ -65,25 +68,10 @@ ADAPTED_FILES = frozenset(
         "llmwiki/core/wiki_root_resolver.py",
         "llmwiki/ingest/cc_log_project.py",
         "llmwiki/ingest/ingest_driver.py",
-        "tests/test_cc_paths.py",
-        "tests/test_cli_exit_codes.py",
-        "tests/test_session_plan.py",
     }
 )
 
 EXCLUDED_CODE_FILES = {
-    "tests/test_ingest_driver.py": (
-        "carries pi's own versions of the four .jsonl auto-kind gate cases; the "
-        "rest differs in assertion messages and `mkdir(exist_ok=True)`"
-    ),
-    "tests/test_file_verb.py": (
-        "assertion messages and one test name differ, and two CC cases are missing "
-        "(test_file_outside_wiki_derived_is_rejected, "
-        "test_file_usage_discloses_wiki_derived_constraint) with no reason recorded"
-    ),
-    "tests/test_marker_hook.py": (
-        "carries pi-specific marker-hook test content"
-    ),
     "tests/test_generate_wiki_view.py": (
         "merged in the non-overlapping exit-code scenarios from CC's "
         "tests/test_view_exit_codes.py (--serve omitted, bad argv, --help, "
@@ -260,6 +248,21 @@ def _check_manifests_are_current(findings: list[str]) -> None:
             findings.append(f"tier B entry {rel} no longer exists — remove it from the manifest")
 
 
+def _check_exceptions_still_differ(upstream: Path, findings: list[str]) -> None:
+    for tier, manifest, entries in (
+        ("B", "ADAPTED_FILES", ADAPTED_FILES),
+        ("C", "EXCLUDED_CODE_FILES", EXCLUDED_CODE_FILES),
+    ):
+        for rel in sorted(entries):
+            if not (_PI_ROOT / rel).is_file():
+                continue
+            if _read_pi_normalized(Path(rel)) == _read_upstream_normalized(upstream, Path(rel)):
+                findings.append(
+                    f"tier {tier} entry {rel} is identical to upstream at {_SYNC_REF} — "
+                    f"remove it from {manifest} (and from the README's Copy rule table)"
+                )
+
+
 def _check_files(upstream: Path, all_files: list[Path], findings: list[str]) -> int:
     compared = 0
     for rel_path in all_files:
@@ -356,6 +359,7 @@ def main() -> int:
     all_files = _iter_copy_rule_files()
     findings: list[str] = []
     _check_manifests_are_current(findings)
+    _check_exceptions_still_differ(upstream, findings)
     compared = _check_files(upstream, all_files, findings)
     _check_completeness(upstream, all_files, findings)
 

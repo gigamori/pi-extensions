@@ -155,7 +155,7 @@ def test_abort_recovers_crashed_begin_without_sidecar(tmp_path):
 
     res = drv.abort(str(tmp_path))
     assert res["aborted"] is True
-    assert res["recovered_without_sidecar"] is True, "a crash between the lock and the sidecar must still be recoverable, or the lock wedges every future ingest"
+    assert res["recovered_without_sidecar"] is True
     assert not (tmp_path / "raw" / "deadbeef.txt").exists()
     assert not (tmp_path / tx.LOCK_NAME).exists()
     assert not (tmp_path / tx.JOURNAL_DIR).exists()
@@ -292,7 +292,7 @@ def test_plan_fanout_manifests_inherit_the_per_run_stage1_dir(tmp_path):
     planned = drv.plan_fanout(str(tmp_path), str(blob), txn=txn_of(str(tmp_path)))
     assert planned["manifest_paths"], "expected at least one manifest path"
     for p in planned["manifest_paths"]:
-        assert Path(p).parent == blob.parent, "a manifest filename is keyed on a content hash, so only the per-run parent dir keeps two concurrent runs apart"
+        assert Path(p).parent == blob.parent
         assert Path(p).parent.name.startswith(drv._STAGE1_DIR_PREFIX)
     drv.abort(str(tmp_path), txn=txn_of(str(tmp_path)))
     shutil.rmtree(blob.parent, ignore_errors=True)
@@ -323,7 +323,7 @@ def test_plan_fanout_over_max_count_hits_human_gate(tmp_path):
     touched = [f"wiki/p{i}.md" for i in range(101)]
     with pytest.raises(drv.DriverError) as ei:
         drv.plan_fanout(str(tmp_path), stage1_file(str(tmp_path), touched), txn=txn_of(str(tmp_path)))
-    assert "budget overflow" in str(ei.value), "the per-worker write budget would otherwise be multiplied by the cluster count and never gate the ingest as a whole"
+    assert "budget overflow" in str(ei.value)
     drv.abort(str(tmp_path), txn=txn_of(str(tmp_path)))
 
 
@@ -350,7 +350,7 @@ def test_begin_stage1_blob_path_defaults_to_a_per_run_temp_dir(tmp_path):
     assert blob.is_absolute()
     assert blob.name == "stage1-doc.json"
     assert blob.parent.name.startswith(drv._STAGE1_DIR_PREFIX)
-    assert blob.parent.parent == Path(tempfile.gettempdir()), "the blob sits in a fresh per-run dir, not directly in the system temp, where the source stem alone would collide across runs"
+    assert blob.parent.parent == Path(tempfile.gettempdir())
     assert blob.parent.is_dir()
     drv.abort(str(tmp_path), txn=txn_of(str(tmp_path)))
     shutil.rmtree(blob.parent, ignore_errors=True)
@@ -371,8 +371,11 @@ def test_begin_stage1_blob_dir_is_unique_per_run(tmp_path):
     drv.abort(str(tmp_path), txn=txn_of(str(tmp_path)))
 
     assert blob1.name == blob2.name
-    assert blob1 != blob2, "two begins on one source must not share a blob path; a shared path lets one run consume another's content undetected"
-    assert blob1.parent != blob2.parent
+    assert blob1 != blob2
+    assert blob1.parent != blob2.parent, (
+        "two begins on the same source share a blob FILENAME by design, so only the "
+        "per-run parent dir keeps concurrent runs from overwriting each other"
+    )
     for d in (blob1.parent, blob2.parent):
         shutil.rmtree(d, ignore_errors=True)
 
@@ -457,6 +460,62 @@ def test_begin_binary_source_is_clean_driver_error(tmp_path):
     assert not (tmp_path / tx.JOURNAL_DIR).exists()
 
 
+def test_begin_jsonl_auto_kind_refused_fail_closed(tmp_path):
+    _init_wiki(tmp_path)
+    src = tmp_path / "some-sid.jsonl"
+    src.write_text('{"turns": []}\n', encoding="utf-8")
+    with pytest.raises(drv.DriverError) as exc_info:
+        drv.begin(str(tmp_path), str(src))
+    msg = str(exc_info.value)
+    assert "--kind=fe_b_prime" in msg
+    assert "--kind=fe_pi_log" in msg
+    assert "--kind=fe_b" in msg
+    assert not (tmp_path / tx.LOCK_NAME).exists()
+    assert not (tmp_path / drv.SIDECAR_NAME).exists()
+    assert not (tmp_path / tx.JOURNAL_DIR).exists()
+    assert not (tmp_path / "raw").exists()
+
+
+def test_begin_jsonl_explicit_fe_b_bypasses_gate(tmp_path):
+    _init_wiki(tmp_path)
+    src = tmp_path / "some-sid.jsonl"
+    src.write_text('{"turns": []}\n', encoding="utf-8")
+    out = drv.begin(str(tmp_path), str(src), kind="fe_b")
+    assert out["origin"] == drv.ORIGIN_FE_B
+    assert out["dedup_noop"] is False
+    drv.abort(str(tmp_path), txn=txn_of(str(tmp_path)))
+
+
+def test_begin_jsonl_explicit_fe_b_prime_bypasses_gate(tmp_path, monkeypatch):
+    _init_wiki(tmp_path)
+    sid = "some-sid"
+    src = tmp_path / f"{sid}.jsonl"
+    src.write_text('{"turns": []}\n', encoding="utf-8")
+
+    monkeypatch.setattr(cc_log_project, "extract_owned",
+                        lambda sid, *, ledger: [])
+
+    def _fake_project_from_turns(root, s, turn_list, *, ledger):
+        return cc_log_project.ProjectionResult(
+            markdown="# CC Session transcript\n", novel_entries=[],
+            ledger_skipped=0)
+    monkeypatch.setattr(cc_log_project, "project_from_turns",
+                        _fake_project_from_turns)
+
+    out = drv.begin(str(tmp_path), str(src), kind="fe_b_prime")
+    assert out["origin"] == drv.ORIGIN_FE_B_PRIME
+    drv.abort(str(tmp_path), txn=txn_of(str(tmp_path)))
+
+
+def test_begin_non_jsonl_auto_unaffected(tmp_path):
+    _init_wiki(tmp_path)
+    src = tmp_path / "input.txt"
+    src.write_text("plain text source", encoding="utf-8")
+    out = drv.begin(str(tmp_path), str(src))
+    assert out["origin"] == drv.ORIGIN_FE_B
+    drv.abort(str(tmp_path), txn=txn_of(str(tmp_path)))
+
+
 def test_consistency_violation_aborts_begin_before_locking(tmp_path):
     _init_wiki(tmp_path)
     src = tmp_path / "input.txt"
@@ -515,54 +574,6 @@ def test_abort_refuses_on_lock_ownership_mismatch(tmp_path):
     assert "ownership mismatch" in str(ei.value)
     assert (tmp_path / tx.LOCK_NAME).exists()
     assert (tmp_path / drv.SIDECAR_NAME).exists()
-
-
-def test_begin_jsonl_auto_kind_is_refused(tmp_path):
-    _init_wiki(tmp_path)
-    src = tmp_path.parent / "some-sid.jsonl"
-    src.write_text('{"turns": []}\n', encoding="utf-8")
-    with pytest.raises(drv.DriverError):
-        drv.begin(str(tmp_path), str(src))
-    assert not (tmp_path / tx.LOCK_NAME).exists()
-
-
-def test_begin_jsonl_explicit_fe_b_is_not_refused(tmp_path):
-    _init_wiki(tmp_path)
-    src = tmp_path.parent / "some-sid.jsonl"
-    src.write_text('{"turns": []}\n', encoding="utf-8")
-    drv.begin(str(tmp_path), str(src), kind="fe_b")
-    assert (tmp_path / tx.LOCK_NAME).exists()
-    drv.abort(str(tmp_path), txn=txn_of(str(tmp_path)))
-
-
-def test_begin_jsonl_explicit_fe_b_prime_bypasses_gate(tmp_path, monkeypatch):
-    _init_wiki(tmp_path)
-    sid = "some-sid"
-    src = tmp_path.parent / f"{sid}.jsonl"
-    src.write_text('{"turns": []}\n', encoding="utf-8")
-
-    monkeypatch.setattr(cc_log_project, "extract_owned",
-                        lambda sid, *, ledger: [])
-
-    def _fake_project_from_turns(root, s, turn_list, *, ledger):
-        return cc_log_project.ProjectionResult(
-            markdown="# CC Session transcript\n", novel_entries=[],
-            ledger_skipped=0)
-    monkeypatch.setattr(cc_log_project, "project_from_turns",
-                        _fake_project_from_turns)
-
-    out = drv.begin(str(tmp_path), str(src), kind="fe_b_prime")
-    assert out["origin"] == drv.ORIGIN_FE_B_PRIME
-    drv.abort(str(tmp_path), txn=txn_of(str(tmp_path)))
-
-
-def test_begin_non_jsonl_auto_unaffected(tmp_path):
-    _init_wiki(tmp_path)
-    src = tmp_path.parent / "input.txt"
-    src.write_text("plain text source", encoding="utf-8")
-    out = drv.begin(str(tmp_path), str(src))
-    assert out["origin"] == drv.ORIGIN_FE_B
-    drv.abort(str(tmp_path), txn=txn_of(str(tmp_path)))
 
 
 def test_resolve_kind_fe_pi_log():
@@ -704,7 +715,10 @@ def test_begin_ledger_diff_runs_inside_lock(tmp_path, monkeypatch):
     monkeypatch.setattr(drv.transaction, "acquire_lock", racing_acquire)
 
     out = drv.begin(str(tmp_path), "sid-a", kind="fe_b_prime", turns=str(tf))
-    assert out["ledger_skipped"] == 1
+    assert out["ledger_skipped"] == 1, (
+        "the ledger diff runs inside the lock, so an append landing at "
+        "lock-acquisition time is still seen and its turn is skipped, not re-filed"
+    )
     sidecar = json.loads((tmp_path / drv.SIDECAR_NAME).read_text(
         encoding="utf-8"))
     pending_hashes = [e["hash"] for e in sidecar["pending_ledger_entries"]]
@@ -748,7 +762,7 @@ def test_cutoff_anchors_on_an_empty_user_turn_too():
         _t("user", "", "u2"),
     ]
     kept = drv._apply_cutoff(turns, drv._CUTOFF_LAST_USER)
-    assert [t["uuid"] for t in kept] == ["u1", "a1"], "the anchor is the last user turn by role and order alone; requiring non-empty text would anchor on the last real question and drop the Q&A the run exists to file"
+    assert [t["uuid"] for t in kept] == ["u1", "a1"]
 
 
 def test_cutoff_survives_the_d7_invocation_strip(tmp_path):
@@ -769,7 +783,7 @@ def test_cutoff_survives_the_d7_invocation_strip(tmp_path):
             _projected("user", invocation),
         ]
         assert turns[-1]["projected_text"] == "", (
-            f"{invocation!r}: expected D7 to strip the invocation line")
+            f"{invocation!r}: extraction is expected to strip the invocation line")
         kept = drv._apply_cutoff(turns, drv._CUTOFF_LAST_USER)
         assert [t["projected_text"] for t in kept] == [
             "real question", "real answer"], (
@@ -785,7 +799,7 @@ def test_cutoff_with_no_user_turn_drops_nothing():
 def test_begin_fails_closed_when_the_cc_sid_has_no_session_log(tmp_path, monkeypatch):
     _init_wiki(tmp_path)
     empty_corpus = tmp_path.parent / "cc-corpus-without-the-sid"
-    empty_corpus.mkdir(exist_ok=True)
+    empty_corpus.mkdir()
     monkeypatch.setattr(cc_log_project.cc_paths, "cc_projects_roots",
                         lambda: [empty_corpus])
     with pytest.raises(cc_log_project.ProjectionError,
@@ -799,7 +813,7 @@ def test_begin_fails_closed_when_the_cc_sid_has_no_session_log(tmp_path, monkeyp
 def test_begin_turns_channel_does_not_require_a_session_log(tmp_path, monkeypatch):
     _init_wiki(tmp_path)
     empty_corpus = tmp_path.parent / "cc-corpus-for-the-turns-channel"
-    empty_corpus.mkdir(exist_ok=True)
+    empty_corpus.mkdir()
     monkeypatch.setattr(cc_log_project.cc_paths, "cc_projects_roots",
                         lambda: [empty_corpus])
     tf = _write_turns(tmp_path, [_t("user", "keep me", "u1")])
@@ -808,7 +822,7 @@ def test_begin_turns_channel_does_not_require_a_session_log(tmp_path, monkeypatc
         lambda root, sid, turn_list, *, ledger:
             cc_log_project.ProjectionResult(markdown="# CC Session transcript\n"))
     out = drv.begin(str(tmp_path), "sid-a", kind="fe_b_prime", turns=str(tf))
-    assert out["origin"] == drv.ORIGIN_FE_B_PRIME, "the turns channel does not re-scan, so the sid needs no session log of its own"
+    assert out["origin"] == drv.ORIGIN_FE_B_PRIME
     drv.abort(str(tmp_path), txn=txn_of(str(tmp_path)))
 
 
@@ -825,7 +839,7 @@ def test_begin_rejects_cutoff_on_fe_b(tmp_path):
     with pytest.raises(drv.DriverUsageError, match="not applicable"):
         drv.begin(str(tmp_path), str(src), kind="fe_b",
                   cutoff=drv._CUTOFF_LAST_USER)
-    assert not (tmp_path / tx.LOCK_NAME).exists(), "a document has no turn list, so a cutoff there would be silently ignored; it is refused before anything is locked"
+    assert not (tmp_path / tx.LOCK_NAME).exists()
     assert not (tmp_path / drv.SIDECAR_NAME).exists()
 
 
@@ -897,7 +911,7 @@ def test_turns_hash_verify_rejects_edited_text(tmp_path):
     tf = _write_turns(tmp_path, [tampered])
     with pytest.raises(drv.DriverUsageError, match="hash check"):
         drv.begin(str(tmp_path), "sid-a", kind="fe_b_prime", turns=str(tf))
-    assert not (tmp_path / tx.LOCK_NAME).exists(), "hash verification is what makes the narrowing channel drop-only: an edited entry cannot pass"
+    assert not (tmp_path / tx.LOCK_NAME).exists()
     assert not (tmp_path / drv.SIDECAR_NAME).exists()
 
 
@@ -1000,7 +1014,7 @@ def test_project_batch_cleanup_refuses_wrong_prefix():
     try:
         with pytest.raises(drv.DriverError, match="REFUSED"):
             drv.project_batch_cleanup(str(d))
-        assert d.is_dir(), "the prefix guard refuses and leaves the directory untouched"
+        assert d.is_dir()
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -1010,7 +1024,7 @@ def test_project_batch_cleanup_refuses_outside_temp(tmp_path):
     d.mkdir(parents=True)
     with pytest.raises(drv.DriverError, match="REFUSED"):
         drv.project_batch_cleanup(str(d))
-    assert d.is_dir(), "the parent guard refuses and leaves the directory untouched"
+    assert d.is_dir()
 
 
 def test_project_batch_cleanup_refuses_a_stage1_dir():
@@ -1018,7 +1032,7 @@ def test_project_batch_cleanup_refuses_a_stage1_dir():
     try:
         with pytest.raises(drv.DriverError, match="REFUSED"):
             drv.project_batch_cleanup(str(d))
-        assert d.is_dir(), "a per-run stage1 dir is collected by the backstop prune, so this verb refuses it rather than widening its blast radius"
+        assert d.is_dir()
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -1030,7 +1044,7 @@ def test_prune_covers_stage1_dirs_too(tmp_path):
     os.utime(stale, (old, old))
     try:
         drv._prune_stale_batch_dirs()
-        assert not stale.exists(), "the backstop prune covers both temp-dir families; a stage1 dir has no per-run cleanup verb of its own"
+        assert not stale.exists()
         assert fresh.exists()
     finally:
         shutil.rmtree(fresh, ignore_errors=True)
@@ -1181,7 +1195,7 @@ def test_c2_single_cluster_unapplied_rolls_back(tmp_path):
 
     drv.begin(str(tmp_path), str(src), kind="fe_b")
     out = drv.plan_fanout(str(tmp_path), stage1_file(str(tmp_path), ["wiki/a.md"]), txn=txn_of(str(tmp_path)))
-    assert len(out["clusters"]) == 1, "plan-fanout runs for a single cluster too, so an unapplied ordinal 0 is still caught"
+    assert len(out["clusters"]) == 1
     with pytest.raises(drv.DriverError, match="never dispatched"):
         drv.finish(str(tmp_path), "success", txn=txn_of(str(tmp_path)))
     assert not (tmp_path / drv.SIDECAR_NAME).exists()
